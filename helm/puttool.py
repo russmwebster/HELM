@@ -381,6 +381,8 @@ def _row(conn, ch, best, spot, b, db):
     t = ch["ticker"]
     sec, _ = S.sector_of(conn, t)
     n, binding, note = S.size("CSP", t, best["strike"] * 100.0, db=db, b=b)
+    from helm import accountlimits as AL                        # s167: the smaller of HELM's and the account's
+    n, binding, note = AL.apply("CSP", best["strike"] * 100.0, (n, binding, note))
     earn = ch["earn_line"]
     if earnings_in_trade(ch["upcoming"], best["expiration"]):
         earn += " -- inside the trade"
@@ -581,10 +583,15 @@ def earnings_short(line):
 
 
 def decision_text(c):
+    from helm.accountlimits import both              # s167: HELM's and the account's sizes, side by side
+    h, a = both(c)
+    pair = "" if h is None else " (HELM %d, account %s)" % (h, "none" if a is None else a)
     if c.get("size_n"):
-        return "%d contract%s fit the limits" % (c["size_n"], "" if c["size_n"] == 1 else "s")
+        return "%d contract%s fit the limits%s" % (c["size_n"], "" if c["size_n"] == 1 else "s", pair)
     lab = {"sleeve_total": "sleeve full", "sleeve_name": "name over 20%",
-           "sleeve_sector": "sector over 30%"}.get(c.get("size_binding"), "no room")
+           "sleeve_sector": "sector over 30%", "account": "over the account's limits",
+           "account_stale": "account limits stale", "account_missing": "account limits not readable"
+           }.get(c.get("size_binding"), "no room")
     return "would be declined: " + lab
 
 
@@ -614,6 +621,7 @@ def declined_summary(cands):
 # ---------------------------------------------------------------- self-test
 def _selftest():
     import sqlite3, tempfile, os
+    os.environ.setdefault("HELM_ACCOUNT_LIMITS", "off")   # s167: this self-test is HELM's own sizing
     fails = []
 
     def ok(cond, msg):

@@ -267,6 +267,8 @@ def _row(conn, ch, s, b, db):
     t = ch["ticker"]
     sec, _ = S.sector_of(conn, t)
     n, binding, note = S.size(STRATEGY, t, s["max_loss"], db=db, b=b, ceiling=CEILING)
+    from helm import accountlimits as AL                        # s167: worst case <= the account's crash limit
+    n, binding, note = AL.apply(STRATEGY, s["max_loss"], (n, binding, note))
     earn = ch["earn_line"]
     if P.earnings_in_trade(ch["upcoming"], s["expiry"]):
         earn += " -- inside the trade"
@@ -457,7 +459,8 @@ def _spy_chain():
 
 
 def _selftest():
-    import sqlite3
+    import sqlite3, os
+    os.environ.setdefault("HELM_ACCOUNT_LIMITS", "off")   # s167: this self-test is HELM's own sizing
     fails, n = [], [0]
 
     def ok(cond, msg):

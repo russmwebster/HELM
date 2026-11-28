@@ -187,10 +187,10 @@ def pmcc_rule_rows(whole, long_cost, long_strike, long_dte, spot, short=None, sh
             short_dte is not None and short_dte <= TIME_EXIT_DTE, "short")
     else:
         floor = width_floor
-        add("pmcc_no_short", "sell the next call",
+        add("pmcc_no_short", "no short open",
             "no short is open — the next one's strike must sit more than %s above the long's %g strike (the width test)"
             % ("—" if floor is None else _p(floor), long_strike),
-            "strike above %s" % ("—" if floor is None else _p(long_strike + floor)), True, "short")
+            "strike above %s" % ("—" if floor is None else _p(long_strike + floor)), False, "short")
     add("pmcc_long_review", "review the long", "at %d days left on the long" % PMCC_LONG_REVIEW_DTE,
         "%s days left" % ("—" if long_dte is None else long_dte),
         long_dte is not None and long_dte <= PMCC_LONG_REVIEW_DTE, "long")
@@ -291,10 +291,10 @@ def pmcc_rows(whole, long_cost, long_expiry, long_dte, spot, short=None, short_m
         "fired" if (long_dte is not None and long_dte <= PMCC_LONG_REVIEW_DTE) else "next",
         "%s days" % ("—" if long_dte is None else long_dte), minus(long_expiry, PMCC_LONG_REVIEW_DTE))
     if short is None:
-        add("short_open", "Short open", "fired",
+        add("short_open", "Short open", "next",
             "none" + ("" if not last_short else " · closed %s at %s" % (str(last_short["close_date"])[5:10],
                                                                        _p(last_short["close_price"] or 0))))
-        add("width_floor", "Next short: width floor", "info", floor_s or "—")
+        add("width_floor", "Next short: width floor", "next", floor_s or "—")
     else:
         add("width_floor", "Next short: width floor", "next", "—", floor_s)
     return rows
@@ -543,8 +543,14 @@ def _diag_family(conn, p, legs_all, today):
         from helm.fillopens import width_floor
         width = width_floor(opts)[0]
         nums["width_floor"] = round(width, 2)
-        return _rec(p, "SELL_CALL" if is_pmcc else "DECIDE",
-                    "%s -- %s" % (what, "sell the next call" if is_pmcc else "the long has no short on it"),
+        if is_pmcc:
+            # s167 (Russ, 2026-11-27): no standing reminder to sell a call -- a call is priced only when he asks
+            return _rec(p, "HOLD", "%s -- hold" % what,
+                        "%s. No call sold against it; one is priced only when you ask -- its strike must sit "
+                        "more than %s above the long's %g strike (the width test)."
+                        % (status.capitalize(), _p(width), L["strike"]), nums, as_of=as_of, rules=rules)
+        return _rec(p, "DECIDE",
+                    "%s -- %s" % (what, "the long has no short on it"),
                     "No short is open. %s." % status.capitalize(), nums,
                     act="run `cd ~/Projects/helm && helm calls` for three choices -- a 30-60 day, 0.20-0.30 "
                     "delta call whose strike sits more than %s above the long's %g strike (the width test)"
@@ -1059,10 +1065,11 @@ def _share_line(h, covered_by, grade):
     cov = (" Covered by: %s." % ", ".join("%s (%s)" % (c["position_id"], _PLAIN.get(c["strategy"], c["strategy"].lower()))
                                           for c in covered_by)) if covered_by else ""
     if h["contracts"] >= 1:
-        verb, head = "SELL_CALL", "%s %d shares -- sell a covered call" % (t, sh)
-        reason = ("%d of %d shares have no call on them; effective basis %s, so the strike must be at or above it "
-                  "(0.20-0.35 delta, 30-60 days, no earnings inside the trade).%s" % (free, sh, b, cov))
-        act = "see three choices: cd ~/Projects/helm && helm calls"
+        # s167 (Russ, 2026-11-27): no standing reminder to sell a covered call -- priced only when he asks
+        verb, head = "HOLD", "%s %d shares -- hold" % (t, sh)
+        reason = ("%d of %d shares have no call on them; a covered call is priced only when you ask "
+                  "(effective basis %s).%s" % (free, sh, b, cov))
+        act = None
     elif free > 0:
         verb, head = "HOLD", "%s %d shares -- hold" % (t, sh)
         reason = "%d shares have no call on them, fewer than 100, so no call can be sold on them.%s" % (free, cov)
@@ -1410,11 +1417,12 @@ def _selftest():
     ok(v("DG") == "DECIDE" and R["DG"]["lean"] is None and "$18.00 through" in R["DG"]["reason"]
        and "200 shares called away at 235" in R["DG"]["act"], "ITM short expiring this week: decide, no lean")
     ok(v("LL") == "LOSS_LIMIT" and R["LL"]["numbers"]["loss_limit"] == -1525.0, "loss limit at half the long's cost")
-    ok(v("PM") == "SELL_CALL" and R["PM"]["numbers"]["width_floor"] == 28.5 and "$28.50 above" in R["PM"]["act"],
-       "PMCC: sell the next call; width floor = (3000 - 150)/100: %s" % R["PM"]["numbers"].get("width_floor"))
+    ok(v("PM") == "HOLD" and R["PM"]["numbers"]["width_floor"] == 28.5 and "$28.50 above" in R["PM"]["reason"]
+       and R["PM"]["act"] is None and not R["PM"]["needs_you"],
+       "s167 PMCC with no short: hold, no reminder; width floor = (3000 - 150)/100: %s" % R["PM"]["numbers"].get("width_floor"))
     ok(v("PMX") == "REVIEW_LONG", "PMCC long at 83 days -> review")
     # s146: the acts point to the tools
-    ok("helm calls" in R["PM"]["act"], "PMCC with no short points to helm calls")
+    ok("priced only when you ask" in R["PM"]["reason"] and R["PM"]["headline"].endswith("-- hold"), "s167: a PMCC with no short says a call is priced on request")
     ok("helm roll %s" % R["T21"]["ticker"] in R["T21"]["act"] and "helm roll %s" % R["TB"]["ticker"] in R["TB"]["act"],
        "a put at 21 days and a tested put point to helm roll")
     ok("helm roll" not in R["DG"]["act"], "a run-off diagonal does not (helm roll covers puts, covered calls, PMCCs)")
@@ -1445,7 +1453,8 @@ def _selftest():
         ok((PMCC_ROW_VERB[fired[0]] if fired else "HOLD") == v(t),
            "s156 PMCC rows agree with the verb for %s: %s vs %s" % (t, fired, v(t)))
     ok(rows("PM")["short_open"]["reading"] == "none · closed 10-10 at $0.50"
-       and rows("PM")["width_floor"]["state"] == "info" and rows("PM")["width_floor"]["reading"] == "strike > $108.50",
+       and rows("PM")["short_open"]["state"] == "next"
+       and rows("PM")["width_floor"]["state"] == "next" and rows("PM")["width_floor"]["reading"] == "strike > $108.50",
        "PMCC with no short: short open none, width floor $80 + $28.50: %s %s" % (rows("PM")["short_open"], rows("PM")["width_floor"]))
     ok(rows("PMX")["long_review"]["reading"] == "83 days" and rows("PMX")["long_review"]["line"] == "2026-10-17"
        and rows("PMX")["take_profit"]["line"] == "buy back $1.00" and rows("PMX")["take_profit"]["reading"] == "10% kept"

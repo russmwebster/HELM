@@ -7,6 +7,7 @@
     helm spreads --why        every name left off and why
     helm spreads --no-record  run without recording
     helm spreads --force      run inside a snapshot window anyway
+    helm spreads --stale-ok   run on a closed day or in the first half hour anyway (prices not live)
     helm spreads --selftest   the rules' self-test (no network, no database)
 
 Offered: the put list's names (graded A-C or approved funds, IV rank >= 50, no report within 10
@@ -155,7 +156,7 @@ def run():
     if "--selftest" in args:
         sys.exit(0 if SP._selftest() else 1)
     from helm.db import get_conn
-    from helm.cli.puts_cmd import _in_window
+    from helm.cli.puts_cmd import _in_window, _quote_refusal
     flags = {a for a in args if a.startswith("--")}
     names = [a for a in args if not a.startswith("--")]
     tickers = [t.strip().upper() for n in names for t in n.split(",") if t.strip()] or None
@@ -172,6 +173,10 @@ def run():
         if w and "--force" not in flags:
             console.print("[yellow]It's inside the %s snapshot window -- the run would compete with the "
                           "snapshot for IBKR. Try after it, or add --force.[/yellow]" % w)
+            return
+        q = _quote_refusal()
+        if q and "--stale-ok" not in flags:              # s167
+            console.print("[yellow]%s Nothing read or recorded; add --stale-ok to run anyway.[/yellow]" % q)
             return
         console.print("[dim]Reading the live put chains from IBKR (about 15-20 seconds a name)...[/dim]")
         r = SP.build(conn, date.today(), tickers)

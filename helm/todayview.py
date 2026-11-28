@@ -16,7 +16,9 @@ SHORT_LABEL = {"tested": "tested", "time_21": "21-day", "take_profit": "50%", "l
                "itm_expiry": "in the money", "long_review": "long review", "short_open": "no short",
                "cc_earnings": "earnings inside", "grade": "grade below C"}
 LIMIT_KEYS = ("name_limit", "sector_limit", "book_delta")
-BINDING = {"sleeve_total": "sleeve full", "sleeve_name": "name over", "sleeve_sector": "sector over"}
+BINDING = {"sleeve_total": "sleeve full", "sleeve_name": "name over", "sleeve_sector": "sector over",
+           "account": "account over", "account_stale": "account limits stale",
+           "account_missing": "account limits unread"}      # s167
 
 
 # ---------------------------------------------------------------- pure helpers
@@ -34,7 +36,11 @@ def roll_short(why):
 
 
 def put_limits(c):
-    return ("fits ×%d" % c["size_n"]) if c.get("size_n") else BINDING.get(c.get("size_binding"), "no room")
+    if c.get("size_n"):                                  # s167: the account's size beside HELM's
+        from helm.accountlimits import both
+        h, a = both(c)
+        return "fits ×%d" % c["size_n"] + ("" if h is None else " (HELM ×%d, account ×%s)" % (h, a))
+    return BINDING.get(c.get("size_binding"), "no room")
 
 
 def put_earnings(line):
@@ -213,6 +219,10 @@ def view(account_id=None, db=None, today=None):
                     row["cushion"] = pm["num"]["to_short_pct"]
             nxt = next((x for x in rows if x["key"] == "time_21" and x["state"] == "next"), None)
             row["next"] = ("21 days: %s" % nxt["line"]) if nxt else None
+            row.setdefault("kept", None)       # s167: a PMCC with no short now holds
+            row.setdefault("cushion", None)
+            if pm and not pm["Sh"]:
+                to_price.append(p["ticker"])
             if not fired and not r["needs_you"]:
                 hold.append(row)
                 continue

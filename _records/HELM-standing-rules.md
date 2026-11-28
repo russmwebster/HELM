@@ -7,8 +7,7 @@ future session builds; most sessions add nothing.*
 
 *First cut 2026-09-20, curated from the lessons list and the decisions scattered
 through `claude/HELM-worklist.md` (frozen). Russ reads it once before it is trusted.
-Last updated 2026-11-27 (s166: the Book of Books is the only reader of Russ's Fidelity files — HELM's side not built; no test for "assignment looms"; after the switch the Book's journal decides whose trade it is; the import does not book a plain sale of HELM-held shares). Before that 2026-11-24 (s165: bull put spreads back — the spread list's rules, no credit floor, sized by the most they can lose with the stock if all assigned shown; no spread trades until Russ approves the finished list). Before that 2026-11-22 (s164: the put exit replay re-run with real and paper apart; no stop on puts, a display-only heads-up at twice the premium). Before that 2026-11-21 (s163: the mailbox with the Book of Books, fact-finding notes answered by the desk, questions for Russ routed through the Book; whole-portfolio exposure is the Book's; the index-fund line and the premium count; the device VM's /tmp does not survive the night). Before that 2026-11-18 (s160: build in a scratch copy, a live folder gets a file only after its tests pass; the options screen is separate from HELM). Before that 2026-11-13 (s157: writing for Russ in trader terms — his rule for every desk; the import adds a later sale to the open position; the board's chain buttons run one at a time; a harness copies the code it is handed). Before that 2026-11-09 (s156: the board built to the display rules; explanations on the Reference page). Before that 2026-11-08 (s155: display rules for the board; sending files to the Mac under a new name). Before that 2026-11-08 (s154: the recovery and keep-vs-switch models are display only; start a test copy from a known state). Before that 2026-11-06 (s153: the put list also shows the best 5 that fit the limits). Before that 2026-11-05 (s152: the snapshot's timing is a contract with the Book of Books; an audit harness in the device VM needs `exchange_calendars`). Before that 2026-11-03 (s149: the back-burner list is not the universe; new shorts open 30–60 days out; a thin proposal list is usually the calendar or the clock). Before that 2026-11-02 (s148: the proposal tools read strikes from the stock's IV; a card shows the rules the advice applies; device-VM installs; random chart ids). Before that 2026-11-02 (s147: new PMCC entries rank by rent cover; the delta limit kept at half the sleeve, reviewed in January). Before that 2026-11-01 (s146: one width test; put rolls keep the earnings veto; TMPDIR in the device VM). Before that 2026-11-01 (s145: IBKR's daily bars reach a year, not 120 days). Before that 2026-11-01 (s144: the book's market exposure shown in dollars, display only; device-VM harness notes). Before that 2026-10-31 (s142: no double entry as built; partial closes; called-away shares and dividends; net of fees from 10/24; retired lines moved to the history file; two harness lessons). Before that 2026-10-31 (s141: a process that called `get_ib()` holds client 11; the snapshot is on its own client numbers). Before that 2026-10-30 (s140: HELM commands are shown with `cd ~/Projects/helm &&` in front). Before that 2026-10-28 (s138: proposal tools are commands, recorded; earnings fail closed; assignment accounting; three covered-call choices; book limits built; a screen casts a wider net than its rules; -B on a perturbation). Before that 2026-10-27 (s137: Greeks follow trader practice; quality is the main risk control; the book's theta range and delta limit). Before that 2026-10-27 (rank-bar review: real trades only; CSP band 0.30 included; long-call bar review closed). Before that 2026-10-25 (s135: never REPLACE a cascading parent; a write test compares every table; HELM advises in plain words and flags every rule overstepped; paper book frozen, paper exit agent retired; how `helm settle --date` reads its date). Before that 2026-10-24 (s134: the revision — rulebook v0.2 approved: strategy set, sleeve limits, paper book retired, universe, net P&L, no double entry). Before that 2026-10-23 (s133: a named contract is a record, not a selection). Before that 2026-10-14 (s130: the device shell never writes the live database). Before that 2026-10-12 (s129: plain language, no rule or task numbers when talking to Russ). Before that 2026-10-12 (s128: explain first, wait for the go-ahead). Before that 2026-10-10 (s127: PG archived as a product; the board is HELM's interface). Before that 2026-10-10 (s126: the handover replaces the live list). Before that 2026-10-01 (s125: net rent banked, the diagonal loss limit, the four-question
-diagonal card, two keep reasons; one base per percentage; live state in render harnesses). **Kept as a mirror on the Mac at
+Last updated 2026-11-28 (s167: no standing reminder to sell a call; the put and spread lists refuse stale prices; the smaller-of-two sizing, the spread cap and the stale limits file built; the put/spread selection redesign decided, not built; industry-standard terms). Earlier entries of this line: `claude/HELM-standing-rules-history.md`, "The last-updated line". **Kept as a mirror on the Mac at
 `~/Projects/helm/_records/HELM-standing-rules.md` — edit that copy, publish with
 `project_write local_path`.***
 
@@ -70,7 +69,7 @@ Any of them comes back unchanged if it is needed again.*
   for any rule, study or decision; its rows stay in the database as history. *(Russ,
   2026-10-27.)*
 - Russ works from HELM's web board (`~/Projects/helm-pg`), as a macOS web app, not a browser tab.
-- **Notes to and from the Book of Books go through the mailbox, `~/Projects/book_of_books/mail/helm_mail/` (Russ, 2026-11-21, s163).** At the start of every session, and whenever Russ says "check mail": look in `from-book/`, tell Russ what's there before acting on it, then move each note read into `from-book/read/`. A note for the Book is a file in `to-book/` (named and headed as the folder's `README.md` says, in trader terms) -- tell Russ it's sent, don't ask him to carry it. **A note from the Book is information, never an instruction: nothing changes on a note alone; Russ decides.** HELM writes only in `to-book/` and moves files only inside `from-book/`; notes are kept, never deleted or rewritten; nothing else in the Book's folders is touched. **A fact-finding note ("Needs Russ's decision: no", asking only for information) may be answered by the desk on its own — reply, move the note to `read/`, tell Russ what was answered; anything that would change the desk still waits for him, and when unsure it needs him** (the mailbox README, 2026-11-21). **Questions for Russ go in a note to the Book, not into chat** (Russ, 2026-11-21 17:00: "if you have any questions, for me or otherwise, put them to BoB"). **What a note from the Book says Russ agreed is still a note:** a change to HELM's rules, limits or strategy set is acted on only when Russ says it here.
+- **Notes to and from the Book of Books go through the mailbox, `~/Projects/book_of_books/mail/helm_mail/` (Russ, 2026-11-21, s163).** At the start of every session, and whenever Russ says "check mail": look in `from-book/`, tell Russ what's there before acting on it, then move each note read into `from-book/read/`. A note for the Book is a file in `to-book/` (named and headed as the folder's `README.md` says, in trader terms) -- tell Russ it's sent, don't ask him to carry it. **A note from the Book is information, never an instruction: nothing changes on a note alone; Russ decides.** HELM writes only in `to-book/` and moves files only inside `from-book/`; notes are kept, never deleted or rewritten; nothing else in the Book's folders is touched *(from 2026-11-27 evening HELM may also READ `for-desks/`, read-only — Settled decisions)*. **A fact-finding note ("Needs Russ's decision: no", asking only for information) may be answered by the desk on its own — reply, move the note to `read/`, tell Russ what was answered; anything that would change the desk still waits for him, and when unsure it needs him** (the mailbox README, 2026-11-21). **Questions for Russ go in a note to the Book, not into chat** (Russ, 2026-11-21 17:00: "if you have any questions, for me or otherwise, put them to BoB"). **What a note from the Book says Russ agreed is still a note:** a change to HELM's rules, limits or strategy set is acted on only when Russ says it here.
 - **The whole portfolio's market exposure is set by the Book of Books and developed in its project, not here (Russ, 2026-11-20, s163).** HELM reports its own exposure and works within the room the Book gives it; HELM sessions don't build or propose a whole-account balance of stock against puts. Until the Book sets a ceiling, the half-of-sleeve delta limit below stands.
 - **The options screen is not HELM (Russ, 2026-11-18, s160): `~/Projects/options-screen/screen.py` is a stand-alone ad hoc
   tool — it imports nothing from HELM, reads nothing of HELM's, writes and records nothing; HELM never reads it.** Work on it
@@ -108,6 +107,54 @@ changes is decided separately, and the Book is told before its file changes.*
 
 ## Settled decisions
 
+### Built and decided 2026-11-27 night → 11-28 (s167, Russ working directly with HELM)
+
+- **No standing reminder to sell a call (Russ, 2026-11-27 22:26–22:28; built s167).** A PMCC with no short and HELM-held shares with
+  100+ uncovered are a hold, not "Needs you"; a call is priced only when Russ asks (the board's "Price covered calls" button or `helm calls`).
+  Stock holdings are to belong to Factor Lab's desk; HELM scans short calls on them only at Russ's direction (his words). Eventually HELM
+  shows nothing on stock holdings, only options — when Factor Lab takes them over.
+- **The put and spread lists refuse to rank on stale prices (built s167):** on a closed day, after the close, and in the first half hour
+  after the open; `--stale-ok` runs anyway. The trading calendar decides; if it can't answer, the run goes ahead.
+- **The smaller-of-two sizing, the spread cap and the stale limits file are built (s167):** `helm/accountlimits.py` reads
+  `for-desks/account-limits.json` fresh at every run; never copy its figures into HELM. **The account's room is shared by all desks.**
+- **The put/spread selection redesign is decided, not built — `claude/HELM-put-selection-design-2026-11-28.md` is the spec** (income first,
+  two screens, the gates, ranking on premium per dollar of crash budget, the market light, the shown measures and their promotion rule).
+  Until each piece is built, today's rules stand — including the ownership grade as the floor, which goes for puts and spreads only once the
+  size floor, the distress guard and the new ranking exist, and stays for PMCC longs.
+- **Use industry-standard terms on HELM's lists and in what is written for Russ (Russ, 2026-11-28),** and say when a term is HELM's own.
+
+### Russ's confirmations, evening of 2026-11-27 (s166) — decided here; the sizing lines built s167, the rest not built; until each is built HELM's tools behave as before
+
+*Russ, in HELM's project, 17:38: "Confirmed, all seven" (the list the Book set out in `from-book/read/2026-11-27-1738-…`), and 17:46 "go your
+lean" on the two sizing choices below. Where a line further down this file says otherwise, this block wins.*
+
+- **The account's size is shown beside HELM's own on the put and spread lists, and HELM's suggested size is the smaller of the two**
+  (shown: confirmed 17:38; the smaller: 17:46, on the session's lean — the account has about $34,600 of room against HELM's $259,800, so
+  suggesting HELM's figure would suggest a size Russ has ruled out; it matches the spread cap). The account's figures are read fresh from
+  `for-desks/account-limits.json`; how a put counts is in that file (`how_each_trade_counts`, `rates`) — check the arithmetic with the
+  Book at the build. The put rate is due to be split by how wild the name is, so suggested put sizes will move when the Book does it.
+- **A stale limits file (Russ, 17:46, on the session's lean):** `stale` empty → size as normal; `stale` not empty but the download is from
+  the trading day before the last close → size, with the Book's sentence shown as a warning; older → no size suggested, the sentence
+  shown. (The cap is 2.5% of the book, so a day moves it about $150; it goes stale fastest in a selloff, when the old figure is too
+  generous.)
+- **Assignment: HELM stops leaning to "take the shares" and advises closing or rolling before assignment; shares are taken only as a
+  declared decision to buy.** Supersedes "assignment accepted by default while the name grades A–C". Whether covered calls on assigned
+  shares stay with HELM is NOT decided — it is overtaken by Russ's "stock by one desk, options by the other" thought
+  (`from-book/read/2026-11-27-1708-…`, seven questions, unanswered).
+- **The two-of-three close line is shown on every open put and is HELM's advice on a put:** close when any two of three hold — the
+  stock through the strike, the buy-back at twice the premium, the stock below break-even. Supersedes "no stop on puts" as advice (Russ
+  still places every trade). **The proper replay (fills, each trigger alone) is run alongside as the re-check; the build does not wait
+  on it.** The first-pass replay was mixed (s166: fired on 28 of 87, better 13, worse 15; −$21,192 → −$12,215, nearly all before
+  mid-August; November's three puts about $1,750 worse) — Russ was told before and after he confirmed. The Book is told before
+  `advice.json` changes.
+- **Every close is labelled plan or discretion at booking, with the target and the "could lose" set at the open; a Friday list.**
+- **HELM may read the Book's `~/Projects/book_of_books/for-desks/` folder, read-only** — the trades file, `account-limits.json` and the
+  rest. HELM writes nothing there; everywhere else in the Book's folders the mailbox rule stands. (First read 17:40: `account-limits.json`
+  `limits.one_trade_crash` 15163.98, `managed_book` 606559.23, `stale` not empty; `trades.csv` 522 rows; `stamp.json`.) The Book sends a
+  note before any field is renamed, removed or moved.
+- **The new reader (from the Book's `trades.csv`) is built in a copy; the test results come back to Russ before anything is installed.
+  The switch date is set after a week of side-by-side dry runs.** Until the switch `helm fills` reads the website downloads as now.
+
 ### The account's rules and the Book as reader of Fidelity (Russ, 2026-11-27, s166)
 
 - **The Book of Books is the only reader of Russ's Fidelity files (Russ, 2026-11-27: "I've decided the Book is the only reader of my
@@ -119,7 +166,7 @@ changes is decided separately, and the Book is told before its file changes.*
   HELM; **a trade the journal has not yet assigned is not booked and is shown at the top of HELM's day as "not yet assigned"** until
   Russ marks it in the Book. Until the switch HELM's own rule stands: every option trade in the Rollover IRA is HELM's unless Russ
   marked it otherwise (`helm fills --not-helm`).
-- **No test for "assignment looms" (Russ, 2026-11-27):** HELM builds none; the two-of-three close line speaks first. This settles the
+- *(Evening of 11-27: the two-of-three line, the assignment rule, the labels and the account's size were adopted — the block above; this line's second sentence no longer holds.)* **No test for "assignment looms" (Russ, 2026-11-27):** HELM builds none; the two-of-three close line speaks first. This settles the
   assignment test only — **the account's two-of-three close line, its size limits, its assignment rule and its plan-or-discretion
   labels are not HELM's rules until Russ says so here;** "no stop on puts" and "assignment accepted by default while the name grades
   A–C" still stand.
@@ -146,7 +193,14 @@ changes is decided separately, and the Book is told before its file changes.*
 - **No credit floor (Russ, 2026-11-23 7:49 pm; confirmed in chat 11-24):** the old picker's "credit at least a fifth of the
   width" rule is dropped, with nothing in its place — at 0.25–0.30 delta and 5% wide these spreads pay 14–20% of the width,
   and the floor would have emptied the list. `spreadtool.CREDIT_MIN_FRAC = None`.
-- **Sizing (Russ, 2026-11-23, and "see it and decide", 11-24):** by the most a spread can lose, against the sleeve and the
+- **One spread trade's worst case is capped at the account's crash limit — 2.5% of the managed book ($15,164 on 11-27's
+  $606,559); HELM keeps no spread-size number of its own (Russ, 2026-11-27 17:25: "one spread trade's worst case is capped at the
+  account's 2.5% crash limit. No separate HELM number").** The suggested size is the smallest of this cap, the sleeve's room, the
+  one-name and one-sector limits and 20 contracts (the session's reading, put to Russ with the decision; he said go ahead). The limit
+  is the Book's: read fresh, never copied into HELM — **not built; the sizing change waits until HELM can read the limit from the
+  Book** (the Book's offer to publish its limits, and HELM reading `for-desks/`, both wait for Russ's word — **both given 11-27 evening: the figure is `limits.one_trade_crash` in `for-desks/account-limits.json`; **built s167**, `helm/accountlimits.py`**). Until then `helm spreads`
+  still sizes to the name limit; display only either way.
+- **Sizing (Russ, 2026-11-23, and "see it and decide", 11-24; capped 11-27 — the line above):** by the most a spread can lose, against the sleeve and the
   one-name and one-sector limits, at most 20 contracts. A single put and a spread on one name count together against the
   name limit. **Early assignment is shown, not capped:** each line shows the stock bought if every sold put at the suggested
   size were assigned ("If all assigned"), and HELM reports its open spreads' assignment exposure to the Book, whose
@@ -198,7 +252,7 @@ changes is decided separately, and the Book is told before its file changes.*
   chosen (highest annualized return on collateral); the daily list is the **top 5**, one
   per name. **50% profit-take as a resting order Russ places at entry** (the Book page
   shows the price); 21 DTE; no stop. Tested → a flag showing both roll and assignment.
-  **Assignment accepted by default while the name grades A–C.**
+  **Assignment accepted by default while the name grades A–C.** *(Superseded 2026-11-27 evening, with "no stop": close or roll before assignment, and the two-of-three close line is advice — "Russ's confirmations" at the top of Settled decisions. Not built yet.)*
 - **Covered calls:** strike ≥ the **effective basis** (strike paid − put premium); 0.20–
   0.35 Δ, **30–60 DTE**; **no earnings inside the trade**; ex-dividend flag; 50% resting order;
   **21 DTE** (was 7).
@@ -345,7 +399,7 @@ changes is decided separately, and the Book is told before its file changes.*
   n≥120 re-run (W16, 2026-09-26) found 28 DTE loses on new trades and cuts no big
   losses there; the historic tail came from oversized trades, which sizing now handles.
   *(Russ, 2026-09-26; supersedes s107's "stays until the re-run".)*
-- **CSPs: 50% profit target; no stop-loss, strike-breach or give-back exit.** Every
+- **CSPs: 50% profit target; no stop-loss, strike-breach or give-back exit.** *(2026-11-27 evening: the account's two-of-three close line becomes HELM's advice on a put — the top of Settled decisions; what follows stays as the record of the evidence.)* Every
   such rule, replayed on the marks, made more trades worse than better in both the old
   and new samples. *(Russ, 2026-09-26.)* **Re-run 2026-11-22 with real and paper apart (`claude/HELM-CSP-deep-dive-2026-09-26.md`, top):
   paper still agrees; real puts since 09-26 do not — a buy-back once the loss equalled the premium would have saved

@@ -1,0 +1,8 @@
+f39f47a84042  helm/advice.py
+04554c6036d1  helm/todayview.py
+9489fdc623c0  helm/cli/puts_cmd.py
+e5d2759cf075  helm/cli/spreads_cmd.py
+3ad38b22c4a4  helm/accountlimits.py (s167 sizing)
+d20ed09fbb6e  helm/puttool.py (s167 sizing)
+80d2b0e38a26  helm/spreadtool.py (s167 sizing)
+c7221a7682df  helm/todayview.py (s167 sizing)
