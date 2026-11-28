@@ -1,0 +1,89 @@
+real closed puts: 92  null pnl: 0  null collateral: 0
+ALL                                n= 92 names=58 sum=   -11372 median=    526 wins=70/92 (76%) worst=   -8746 sum-less-best=   -15311 sum-less-worst=    -2626 on collateral=-0.27%
+22 under 1.81                      n=  8 names= 4 sum=    -8711 median=     16 wins=4/8 (50%) worst=   -8746 sum-less-best=    -9557 sum-less-worst=       35 on collateral=-2.17%
+everything else                    n= 84 names=54 sum=    -2661 median=    528 wins=66/84 (79%) worst=   -8472 sum-less-best=    -6600 sum-less-worst=     5811 on collateral=-0.07%
+  score applies (industrial)       n=  4 names= 2 sum=   -10393 median=  -1246 wins=1/4 (25%) worst=   -8746 sum-less-best=   -11239 sum-less-worst=    -1647 on collateral=-6.18%
+  arguable (GM, VST)               n=  4 names= 2 sum=     1682 median=    686 wins=3/4 (75%) worst=    -520 sum-less-best=      852 sum-less-worst=     2202 on collateral=0.72%
+  borrow-by-design                 none
+negative equity (7)                n=  1 names= 1 sum=      238 median=    238 wins=1/1 (100%) worst=     238 sum-less-best=        0 sum-less-worst=        0 on collateral=0.88%
+banks + UNH (no score)             n=  1 names= 1 sum=      812 median=    812 wins=1/1 (100%) worst=     812 sum-less-best=        0 sum-less-worst=        0 on collateral=1.21%
+no score, fresh report             n=  7 names= 5 sum=    -4814 median=    652 wins=5/7 (71%) worst=   -6514 sum-less-best=    -5949 sum-less-worst=     1700 on collateral=-1.40%
+under $10B                         n=  1 names= 1 sum=    -1566 median=  -1566 wins=0/1 (0%) worst=   -1566 sum-less-best=        0 sum-less-worst=        0 on collateral=-3.62%
+22: sold before 2026-08-17         n=  6 names= 2 sum=    -6625 median=    686 wins=4/6 (67%) worst=   -8746 sum-less-best=    -7471 sum-less-worst=     2121 on collateral=-2.01%
+22: sold 08-17 on                  n=  2 names= 2 sum=    -2086 median=  -1043 wins=0/2 (0%) worst=   -1566 sum-less-best=    -1566 sum-less-worst=     -520 on collateral=-2.93%
+rest: sold before 2026-08-17       n= 55 names=40 sum=     3441 median=    622 wins=46/55 (84%) worst=   -8472 sum-less-best=     -498 sum-less-worst=    11913 on collateral=0.14%
+rest: sold 08-17 on                n= 29 names=22 sum=    -6102 median=    336 wins=20/29 (69%) worst=   -6514 sum-less-best=    -7662 sum-less-worst=      412 on collateral=-0.48%
+
+the puts on the 22:
+  ORCL  z=1.68 2026-05-29 -> 2026-06-01 pnl=     846 coll=   39000 None 
+  ORCL  z=1.68 2026-06-01 -> 2026-06-24 pnl=   -8746 coll=   44000 manual 
+  GM    z=1.17 2026-06-23 -> 2026-07-10 pnl=     552 coll=   45000 manual 
+  ORCL  z=1.68 2026-06-29 -> 2026-07-13 pnl=    -927 coll=   42000 manual 
+  GM    z=1.17 2026-07-21 -> 2026-07-22 pnl=     830 coll=   75000 manual 
+  GM    z=1.17 2026-07-29 -> 2026-08-11 pnl=     820 coll=   85000 PROFIT_TARGET 
+  MOS   z=1.73 2026-09-08 -> 2026-09-25 pnl=   -1566 coll=   43200 THESIS_BREAK 
+  VST   z=1.61 2026-10-19 -> 2026-11-03 pnl=    -520 coll=   28000 DISCRETIONARY 
+
+by ticker, all real closed puts:
+  ORCL   n=3 sum=   -8827 <-- under 1.81 
+  DELL   n=2 sum=   -8512 no score 
+  RKLB   n=1 sum=   -8300  
+  IONQ   n=2 sum=   -6917  
+  IREN   n=1 sum=   -6064  
+  OKLO   n=1 sum=   -5488  
+  XLE    n=2 sum=   -2928  
+  SMR    n=1 sum=   -2420  
+  HON    n=1 sum=   -2049  
+  INTC   n=2 sum=   -1832  
+  MOS    n=1 sum=   -1566 <-- under 1.81 (<$10B)
+  AVGO   n=2 sum=   -1319  
+  CSCO   n=3 sum=    -801  
+  VST    n=1 sum=    -520 <-- under 1.81 
+  ADI    n=1 sum=    -307  
+  PFE    n=1 sum=    -280  
+  FCX    n=2 sum=    -275  
+  META   n=4 sum=    -180  
+  NUE    n=1 sum=    -116  
+  WMT    n=1 sum=     192 no score 
+  KO     n=1 sum=     210  
+  PANW   n=1 sum=     227  
+  ABBV   n=1 sum=     238 neg equity 
+  XOM    n=1 sum=     244  
+  AMZN   n=1 sum=     322  
+  CEG    n=1 sum=     412  
+  TSM    n=1 sum=     454  
+  PEP    n=1 sum=     471  
+  JNJ    n=1 sum=     498  
+  EOSE   n=1 sum=     500  
+  V      n=1 sum=     594  
+  MSFT   n=1 sum=     622  
+  ETN    n=1 sum=     641  
+  CVX    n=2 sum=     664  
+  SMH    n=1 sum=     709  
+  ABT    n=2 sum=     716  
+  HD     n=2 sum=     754  
+  MRK    n=1 sum=     804  
+  JPM    n=1 sum=     812 no score 
+  QCOM   n=2 sum=     816  
+  GOOGL  n=1 sum=     838  
+  AMAT   n=1 sum=     841 no score 
+  DE     n=1 sum=     878 no score 
+  GE     n=3 sum=     892  
+  TGT    n=1 sum=     979  
+  LRCX   n=1 sum=    1090  
+  AMD    n=1 sum=    1320  
+  VRT    n=1 sum=    1428  
+  APH    n=1 sum=    1465  
+  CRM    n=3 sum=    1629  
+  NVDA   n=2 sum=    1787 no score 
+  BE     n=1 sum=    1803  
+  MRVL   n=2 sum=    2040  
+  VLO    n=3 sum=    2126  
+  GM     n=3 sum=    2202 <-- under 1.81 
+  MU     n=1 sum=    3939  
+  NOW    n=5 sum=    4950  
+  SMCI   n=4 sum=    6222  
+
+largest losers, on the active watchlist today: {'RKLB': False, 'IONQ': False, 'IREN': False, 'OKLO': False, 'SMR': False, 'DELL': True, 'XLE': True, 'HON': True, 'INTC': True}
+
+watchlist: active names 135  of the 22 on it: ['APLD', 'BA', 'CLF', 'DAL', 'DOW', 'GM', 'IP', 'MOS', 'NEE', 'O', 'ORCL', 'SO', 'VST']

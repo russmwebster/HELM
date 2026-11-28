@@ -7,7 +7,7 @@ future session builds; most sessions add nothing.*
 
 *First cut 2026-09-20, curated from the lessons list and the decisions scattered
 through `claude/HELM-worklist.md` (frozen). Russ reads it once before it is trusted.
-Last updated 2026-11-28 (s167: no standing reminder to sell a call; the put and spread lists refuse stale prices; the smaller-of-two sizing, the spread cap and the stale limits file built; the put/spread selection redesign decided, not built; industry-standard terms). Earlier entries of this line: `claude/HELM-standing-rules-history.md`, "The last-updated line". **Kept as a mirror on the Mac at
+Last updated 2026-11-28 (s167: no standing reminder to sell a call; the put and spread lists refuse stale prices; the smaller-of-two sizing, the spread cap and the stale limits file built; the put/spread selection redesign decided, not built; industry-standard terms · s168, the same afternoon: financial health on the put and spread lists is a warning, not a gate). Earlier entries of this line: `claude/HELM-standing-rules-history.md`, "The last-updated line". **Kept as a mirror on the Mac at
 `~/Projects/helm/_records/HELM-standing-rules.md` — edit that copy, publish with
 `project_write local_path`.***
 
@@ -120,7 +120,13 @@ changes is decided separately, and the Book is told before its file changes.*
 - **The put/spread selection redesign is decided, not built — `claude/HELM-put-selection-design-2026-11-28.md` is the spec** (income first,
   two screens, the gates, ranking on premium per dollar of crash budget, the market light, the shown measures and their promotion rule).
   Until each piece is built, today's rules stand — including the ownership grade as the floor, which goes for puts and spreads only once the
-  size floor, the distress guard and the new ranking exist, and stays for PMCC longs.
+  size floor, the distress guard *(from s168: the hard-to-borrow test and the financial-health warning)* and the new ranking exist, and stays for PMCC longs.
+- **Financial health is a warning on the put and spread lists, never a gate (Russ, 2026-11-28 17:08–17:11, s168; not built).** No
+  company-health reading takes a name off; the size floor and the hard-to-borrow test do that, and the crash budget keeps a warned name
+  small. The Altman Z-score is shown only for companies it fits (under 1.81 "distress zone", 1.81–2.99 "grey zone"); utilities, phone
+  and cable companies, property trusts, lenders, brokers and asset managers show debt coverage instead; leverage is debt against
+  operating income, not assets ÷ equity; a blank score after a fresh report shows the prior quarter's with its date; banks are read on
+  profit and equity at least 5% of assets. The spec and the evidence: the design doc, "Financial health, as amended".
 - **Use industry-standard terms on HELM's lists and in what is written for Russ (Russ, 2026-11-28),** and say when a term is HELM's own.
 
 ### Russ's confirmations, evening of 2026-11-27 (s166) — decided here; the sizing lines built s167, the rest not built; until each is built HELM's tools behave as before
