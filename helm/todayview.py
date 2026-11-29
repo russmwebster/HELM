@@ -14,7 +14,9 @@ from helm import sleeve as S
 
 SHORT_LABEL = {"tested": "tested", "time_21": "21-day", "take_profit": "50%", "loss_limit": "loss limit",
                "itm_expiry": "in the money", "long_review": "long review", "short_open": "no short",
-               "cc_earnings": "earnings inside", "grade": "grade below C"}
+               "cc_earnings": "earnings inside", "grade": "grade below C",
+               "close_count": "close lines", "premium_2x": "%g× premium" % A.PREMIUM_CLOSE_X,   # s169
+               "breakeven": "below break-even"}
 LIMIT_KEYS = ("name_limit", "sector_limit", "book_delta")
 BINDING = {"sleeve_total": "sleeve full", "sleeve_name": "name over", "sleeve_sector": "sector over",
            "account": "account over", "account_stale": "account limits stale",
@@ -187,10 +189,14 @@ def view(account_id=None, db=None, today=None):
                 rows.append({"key": "grade", "rule": "Grade below C", "state": "fired",
                              "reading": "grade %s" % (g or "none"), "line": None})
             fired = [x for x in rows if x["state"] == "fired"]
-            hu = next((x for x in rows if x["key"] == "premium_2x" and x["state"] == "near"), None)   # s164
+            # s169: one close line reached is a heads-up on the holding line, never a decision
+            hu = next((x for x in rows if x["key"] == "close_count" and x["state"] == "near"), None)
+            h1 = next((x for x in rows if x["key"] in A.CLOSE_LINE_KEYS and x["state"] == "near"), None)
             row = {"position_id": pid, "ticker": p["ticker"], "strategy": p["strategy"], "label": label,
-                   "heads": ("%g× premium" % A.PREMIUM_HEADSUP_X) if hu else None,
-                   "heads_reading": hu["reading"] if hu else None,
+                   "heads": hu["reading"] if hu else None,
+                   "heads_reading": ("%s · %s%s" % (h1["rule"], h1["reading"],
+                                                    "; next %s" % hu["line"] if hu["line"] else "")
+                                     if (hu and h1) else None),
                    "verb": r["verb"], "pnl": nums.get("pnl"), "stale": r["verb"] == "STALE",
                    "earnings": next((m.split()[1] for m in r.get("marks") or [] if m.startswith("earnings")), None)}
             if r["verb"] == "STALE":
@@ -249,9 +255,9 @@ def view(account_id=None, db=None, today=None):
                         row["roll_cmd"] = True
             row["assigned"] = (short["strike"] * 100 * (short["contracts"] or 0)
                                if (p["strategy"] == "CSP" and short is not None and
-                                   any(x["key"] == "tested" for x in fired)) else None)
-            ad = next((x for x in rows if x["key"] == "assign_default"), None)
-            row["default"] = ("assign: %s · %s" % (ad["line"], ad["reading"].replace("grade ", ""))) if ad else None
+                                   any(x["key"] == "tested" and x["state"] in ("fired", "near")
+                                       for x in rows)) else None)
+            row["default"] = None      # s169: no assignment default -- a put is closed or rolled before it
             if first and first["key"] == "short_open":
                 w = next((x for x in rows if x["key"] == "width_floor"), None)
                 cv = D.pmcc_calls_view(_calls_latest(conn), p["ticker"],

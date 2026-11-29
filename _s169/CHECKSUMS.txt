@@ -1,0 +1,41 @@
+s169 (2026-11-29) -- exit advice on puts: three close lines, any two of three; the buy-back line at 3x
+the premium (a loss of twice the credit); close or roll before assignment. INSTALLED 2026-11-29 ~13:30 ET.
+SHA-256 of the files as installed in ~/Projects/helm and ~/Projects/helm-pg, which match the tested trees
+and a clean rebuild by _s169/patch_puts_s169.py. Backups: .bak-20261129-s169 beside each file.
+
+== engine
+4ddd41065715d821828ae127bc24c906ac7179e4525660630f601dfc44584c10  helm/advice.py
+5f0d702c6f94f183dc7ec15fb3319dce86af5d687e03821ca6f70430cc3b6409  helm/todayview.py
+a0b4f04752dd9616263caefe087cb353d828020d5a12f17367c4d650616f96e2  helm/boardview.py
+9c8ee8c961544bfd8fa39c267b234ef31200e06b5720c8b80244ded54774e188  helm/decide.py
+
+== board
+00eaef84a17d0aae0cce2f1063f8d68488f28ca85ff86d53c190ce94907c3ef1  templates/put_card.html
+afc6e233c5088a0e9a29d33b73789c7bc1196dd80d9a098a485d8febdcf92a05  templates/put_closed.html
+27b5243c9788ede776b331b17aa0131c7e59830fa23c61923957b9e5edaf00bc  templates/reference.html
+bc0da40e25e97c45e1ddb20bcd3d936833aebd69e7214379eae55682ea1e89e5  templates/thesis.html
+08a6f6b554ed46a413a2094367c920ae7c483cda6d17b4be73b09c3b97c0d1ac  templates/today.html
+
+== the session's scripts (in _s169/)
+60c074ae200faed98e95a2a02fd8f40b9eda4e79eef01f9c67bd264e1bc2dbe7  patch_puts_s169.py
+2bc46d73854fb674fe9c61fe7b7c652247f6ac520f1e345f2a39f6300b38fa94  replay_close_lines.py
+8562b29d687beccaa2d7043a5ae99ec6ba165d68d1ef166606f836078ec01779  replay_lines_context.py
+361f18dca0725c06881ab4a503bfe6da0df6c2e0baaf3230025ca677ea665530  replay_variants_s169.py
+896af3cc3a1f0aa78b61d2a628c86bb347d84c51c06fef552185e31eb6f9ddf1  pages_s169.py
+98b4ca070c07de7ae7714a2fb21dd73673bf7b5b34daab5dd497d04682b14922  words_s169.py
+
+== tests
+helm/advice.py --selftest ............ PASS (87 checks; 75 before this session), run from the installed tree
+perturbations P1-P9 .................. two lines no longer close; break-even never reached; the strike line
+                                       strict; the buy-back line back to 2x; one line reads as fired; the
+                                       lean reverts to taking the shares; the lean on a put above its
+                                       strike; the lean promises a roll credit; the buy-back line not
+                                       counted -- each fails the suite; the control passes
+board pages, book copy ............... today/book/positions/outcomes byte-identical to before; reference and
+                                       the closed put cards changed as intended; no page errors
+advice.json (the Book's file) ........ unchanged apart from its timestamp (the desk holds no puts today)
+replay, 87 closed real puts .......... closed by the lines on 25: booked -21,192 vs -8,577 with the rule.
+                                       Names HELM offers today: 14 firings, -4,843. Names it no longer
+                                       offers: 11 firings, +17,458. 19 of the 25 fired with over 21 days left.
+the three November puts re-read ...... AVGO closes on two lines; DELL holds on one, carried by the 21-day
+                                       rule with the before-assignment lean; PFE holds, no line reached.

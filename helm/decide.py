@@ -17,7 +17,6 @@ from datetime import date
 
 from helm import sleeve as S
 
-DEFAULT_TAKE = ("A", "B", "C")          # advice: assignment accepted by default while the name grades A-C
 
 
 def _usd(x, sign=False):
@@ -152,8 +151,8 @@ def decide(position_id, account_id=None, db=None, today=None):
         fund = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='approved_funds'").fetchone() and \
             conn.execute("SELECT 1 FROM approved_funds WHERE ticker=?", (t,)).fetchone()
         grade = "FUND" if fund else (g["grade"] if g else None)
-        out["own"] = {"grade": grade, "graded": (g["date"] if g and not fund else None),
-                      "default_take": bool(fund) or grade in DEFAULT_TAKE}
+        # s169 (Russ, 2026-11-29): no "default if assigned" -- a put is closed or rolled before assignment
+        out["own"] = {"grade": grade, "graded": (g["date"] if g and not fund else None)}
 
         # 3. If assigned -- the covered-call rule: strike >= effective basis (helm calls)
         out["assigned"] = {"cost": num["collateral"], "shares": num["shares"], "eff_basis": num["eff_basis"],
@@ -481,7 +480,7 @@ def closed_short(position_id, db=None):
             rd = date.fromisoformat(lc["checked_at"][:10])
             kept = (credit - lc["current_price"]) / credit if credit else None
             out["rules"] = A.short_rule_rows(is_cc, ck["spot_price"], k, lc["delta"], (exp - rd).days, kept, credit,
-                                             exp.isoformat(), grade=out["grade"])
+                                             exp.isoformat(), mark=lc["current_price"])   # s169: the close lines
             out["rules_at"] = lc["checked_at"][:16].replace("T", " ")
         # the cost to buy back, last check each day (helm.thesis.close_series / close_svg, plain)
         checks = [dict(r) for r in conn.execute(

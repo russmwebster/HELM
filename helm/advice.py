@@ -45,13 +45,26 @@ SHORT_EXPIRY_SOON_DAYS = 7  # a run-off diagonal's short expiring this week
 STALE_DAYS = 4              # a reading older than this (calendar days) is not advised from
 PASSING = ("A", "B", "C", "FUND")
 NEAR_FRAC = 0.90            # s155 (Russ, 2026-11-08): "near a limit" = 90% of it, shown amber on the board
-PREMIUM_HEADSUP_X = 2.0     # s164 (Russ, 2026-11-22): a sold put's buy-back (mid) at this many times the premium taken
-                            # in is shown amber on the board -- display only: no verb, no advice text, no stop
+PREMIUM_CLOSE_X = 3.0       # s169 (Russ, 2026-11-29): one of a sold put's three close lines -- its buy-back (mid)
+                            # at this many times the premium taken in, which is a LOSS of twice the credit: the
+                            # level the published premium-selling research points to, and what the account's own
+                            # loss rule means. It was read as 2x (a loss of one times the credit) when the rule was
+                            # adopted on 11-27; at 2x the line also fired with the stock between the strike and
+                            # break-even -- a trade still winning at expiry (s164 showed it amber only)
+CLOSE_LINES = 2             # s169 (Russ, 2026-11-29): a sold put's advice is CLOSE once any two of its three close
+                            # lines are reached -- the stock through the strike, the buy-back at PREMIUM_CLOSE_X
+                            # times the premium, the stock below break-even. Break-even sits below the strike, so
+                            # it never lights alone: in practice the stock below break-even, or through the strike
+                            # with the buy-back at PREMIUM_CLOSE_X times the premium. One line alone is amber and
+                            # the put holds. Covered calls
+                            # and PMCC shorts keep their own rules.
+CLOSE_LINE_KEYS = ("tested", "premium_2x", "breakeven")
 
 # verb -> (needs_you, priority; lower = more urgent)
 VERBS = {
     "STALE":       (True, 0, "No fresh reading"),
     "LOSS_LIMIT":  (True, 1, "Loss limit reached"),
+    "CLOSE":       (True, 2, "Close -- two of three close lines"),
     "TESTED":      (True, 2, "Tested -- roll or take the shares?"),
     "DECIDE":      (True, 2, "Decide"),
     "OVER_RULE":   (True, 2, "Over one of your rules -- you decide"),
@@ -202,28 +215,70 @@ def pmcc_rule_rows(whole, long_cost, long_strike, long_dte, spot, short=None, sh
 # price or date to act on) | "pass" | "info" (applies alongside a fired rule, no colour). Built from the SAME
 # values and comparisons as the verb chosen in _single_short; the self-test checks the first fired row against
 # the verb. advice.json does not carry these rows (build() picks its keys) -- the Book's file is unchanged.
-SHORT_RULE_VERB = {"tested": "TESTED", "take_profit": "TAKE_PROFIT", "time_21": "TIME_21"}
+SHORT_RULE_VERB = {"close_count": "CLOSE", "tested": "TESTED", "take_profit": "TAKE_PROFIT",
+                   "time_21": "TIME_21"}
 
 
-def short_rule_rows(is_cc, spot, k, delta, dte, kept, credit, expiry, grade=None, earnings=None):
-    """The rule rows for one short put or covered call. Pure. expiry: ISO date; earnings: an ISO date inside
-    the trade, or None. The tested comparison is _single_short's own (spot past the strike, or delta >= 0.50
-    inside 21 days)."""
+def put_close_rows(spot, k, credit, mark):
+    """s169 (Russ, 2026-11-29): a sold put's three close lines and how many are reached. Pure; prices per share.
+    The lines: the stock at or below the strike; the buy-back (the stored mid) at or above PREMIUM_CLOSE_X times
+    the premium taken in; the stock at or below break-even (strike - premium). Rows in order: the count, then the
+    three lines. A line reached reads "near" (amber) while it is alone and "fired" (red) once CLOSE_LINES of them
+    are reached, so one line on its own never reads as a rule that fired -- the put holds and the rest are lines
+    to watch. Break-even sits below the strike, so it never lights alone. No stored mid: that line cannot be read
+    and is not counted."""
+    be = k - (credit or 0.0)
+    pl = PREMIUM_CLOSE_X * credit if credit else None
+    on = {"tested": spot <= k,
+          "premium_2x": mark is not None and pl is not None and mark >= pl - 1e-9,
+          "breakeven": spot <= be}
+    lit = sum(1 for v in on.values() if v)
+    hot = "fired" if lit >= CLOSE_LINES else "near"
+    rule = {"tested": "Stock through the strike",
+            "premium_2x": "Buy-back at %g× the premium" % PREMIUM_CLOSE_X,
+            "breakeven": "Stock below break-even"}
+    read = {"tested": ("spot %s below strike %s" % (_p(spot), _num(k)) if on["tested"] else
+                       "spot %s, %.1f%% above strike %s" % (_p(spot), (spot - k) / spot * 100.0, _num(k))),
+            "premium_2x": ("mid %s, sold %s" % (_p(mark), _p(credit)) if mark is not None else "no mid"),
+            "breakeven": "spot %s, break-even %s" % (_p(spot), _p(be))}
+    nxt = {"tested": "stock %s" % _p(k), "breakeven": "stock %s" % _p(be),
+           "premium_2x": None if pl is None else "buy-back %s" % _p(pl)}
+    lines = [{"key": key, "rule": rule[key], "state": hot if on[key] else "next",
+              "reading": read[key], "line": None if on[key] else nxt[key]} for key in CLOSE_LINE_KEYS]
+    rest = [r for r in lines if r["state"] == "next"]
+    if any(r["key"] == "tested" for r in rest):      # break-even sits behind the strike: not yet a line to watch
+        rest = [r for r in rest if r["key"] != "breakeven"]
+    return [{"key": "close_count", "rule": "Any %d of 3 close lines" % CLOSE_LINES,
+             "state": "fired" if lit >= CLOSE_LINES else ("near" if lit else "next"),
+             "reading": "%d of 3 reached" % lit,
+             "line": None if lit >= CLOSE_LINES else (" or ".join(r["line"] for r in rest if r["line"]) or None)}
+            ] + lines
+
+
+def short_rule_rows(is_cc, spot, k, delta, dte, kept, credit, expiry, earnings=None, mark=None):
+    """The rule rows for one short put or covered call. Pure. expiry: ISO date; earnings: an ISO date inside the
+    trade, or None; mark: the short's stored mid (a put's buy-back line reads it). A covered call keeps the tested
+    row -- the spot past the strike, or delta >= 0.50 inside 21 days, _single_short's own comparison. A put
+    carries the three close lines instead (put_close_rows; Russ, 2026-11-29), and no longer an assignment-default
+    row: the rule it stated is gone -- a put is closed or rolled before assignment."""
     rows = []
 
     def add(key, rule, state, reading, line=None):
         rows.append({"key": key, "rule": rule, "state": state, "reading": reading, "line": line})
 
-    by_price = (spot >= k) if is_cc else (spot <= k)
-    by_delta = delta is not None and abs(delta) >= TESTED_DELTA and dte is not None and dte <= TIME_EXIT_DTE
-    side = "above" if spot >= k else "below"
-    if by_price:
-        add("tested", "Tested", "fired", "spot %s %s strike %s" % (_p(spot), side, _num(k)))
-    elif by_delta:
-        add("tested", "Tested", "fired", "delta %.2f, %d days" % (abs(delta), dte))
+    if is_cc:
+        by_price = spot >= k
+        by_delta = delta is not None and abs(delta) >= TESTED_DELTA and dte is not None and dte <= TIME_EXIT_DTE
+        side = "above" if spot >= k else "below"
+        if by_price:
+            add("tested", "Tested", "fired", "spot %s %s strike %s" % (_p(spot), side, _num(k)))
+        elif by_delta:
+            add("tested", "Tested", "fired", "delta %.2f, %d days" % (abs(delta), dte))
+        else:
+            add("tested", "Tested", "pass", "spot %s, %.1f%% %s strike %s"
+                % (_p(spot), abs(spot - k) / spot * 100.0, side, _num(k)))
     else:
-        add("tested", "Tested", "pass", "spot %s, %.1f%% %s strike %s" % (_p(spot), abs(spot - k) / spot * 100.0,
-                                                                       side, _num(k)))
+        rows.extend(put_close_rows(spot, k, credit, mark))
     bb = _half_up(credit * (1 - PROFIT_TAKE)) if credit else None
     # a short now dearer than it was sold has kept nothing: say the prices, not a negative percentage
     kept_s = ("—" if kept is None else "%.0f%% kept" % (kept * 100) if kept >= 0
@@ -238,9 +293,6 @@ def short_rule_rows(is_cc, spot, k, delta, dte, kept, credit, expiry, grade=None
             from datetime import timedelta
             line = (date.fromisoformat(str(expiry)[:10]) - timedelta(days=TIME_EXIT_DTE)).isoformat()[5:]
         add("time_21", "21-day close-or-roll", "next", "%s days" % ("—" if dte is None else dte), line)
-    if not is_cc and rows[0]["state"] == "fired":
-        add("assign_default", "Assignment default", "info",
-            "grade %s" % (grade or "none"), "yes" if grade in PASSING else "no")
     if is_cc:
         add("cc_earnings", "No earnings inside a covered call", "fired" if earnings else "pass",
             ("report %s" % str(earnings)[5:10]) if earnings else "none inside")
@@ -304,18 +356,6 @@ def limit_row(key, rule, used, cap):
     """One limit as a row: over / near (>= NEAR_FRAC of it) / pass. Pure."""
     state = "fired" if used > cap + 1e-6 else ("near" if cap and used >= NEAR_FRAC * cap else "pass")
     return {"key": key, "rule": rule, "state": state, "reading": "%s / %s" % (_m(used), _m(cap)), "line": None}
-
-
-def premium_row(credit, mark):
-    """s164 (Russ, 2026-11-22): one open put's buy-back against PREMIUM_HEADSUP_X times the premium taken in, as a
-    row: "near" (amber, reached) at or above the line, else "next" with the buy-back price of the line. A heads-up,
-    not a rule: it is in no verb map, so the advice and its text never change because of it. Pure; per share."""
-    line = PREMIUM_HEADSUP_X * credit
-    reached = mark is not None and mark >= line - 1e-9
-    return {"key": "premium_2x", "rule": "Buy-back at %g× the premium" % PREMIUM_HEADSUP_X,
-            "state": "near" if reached else "next",
-            "reading": "mid %s, sold %s" % (_p(mark), _p(credit)) if mark is not None else "no mid",
-            "line": "buy-back %s" % _p(line)}
 
 
 def _num(x):
@@ -387,39 +427,50 @@ def _single_short(conn, p, legs, today):
     else:
         status = "%s on a %s credit, %d days left" % (_m(pnl, sign=True), _m(credit * 100 * n), dte)
 
-    if is_cc:
-        tested = spot >= k or (delta is not None and abs(delta) >= TESTED_DELTA and dte <= TIME_EXIT_DTE)
-    else:
-        tested = spot <= k or (delta is not None and abs(delta) >= TESTED_DELTA and dte <= TIME_EXIT_DTE)
+    g = None if is_cc else _grade(conn, p["ticker"])
     rules = short_rule_rows(is_cc, spot, k, delta, dte, kept, credit, exp_s,
-                            grade=None if is_cc else _grade(conn, p["ticker"]),
-                            earnings=e_day.isoformat() if (is_cc and e_inside) else None)
-    if not is_cc and credit:
-        rules.append(premium_row(credit, mark))      # s164: display only
-    if tested:
-        through = abs(spot - k)
-        if is_cc:
-            return _rec(p, "TESTED", "%s -- tested: roll up and out, or let the shares go?" % what,
-                        "%s is at %s, %s %s the %g strike%s." % (
-                            p["ticker"], _p(spot), _p(through), "above" if spot >= k else "below", k,
-                            "" if delta is None else " (delta %.2f)" % abs(delta)),
-                        nums, act="buy back now at about %s; or let the shares go at %g" % (_p(mark), k)
-                        + _roll_hint(p["ticker"]),
-                        lean=None, marks=marks, as_of=as_of, rules=rules)
-        g = _grade(conn, p["ticker"])
-        basis = k - credit
-        lean = ("HELM leans: take the shares -- %s grades %s, so assignment is the default "
-                "(%d shares at %g, effective basis %s)." % (p["ticker"], g, 100 * n, k, _p(basis))
-                if g in PASSING else
-                "No default: %s grades %s, so taking the shares is your call -- rolling out and down "
-                "for a net credit is the alternative." % (p["ticker"], g or "ungraded"))
-        return _rec(p, "TESTED", "%s -- tested: roll out and down, or take the shares?" % what,
+                            earnings=e_day.isoformat() if (is_cc and e_inside) else None, mark=mark)
+    cnt = next((r for r in rules if r["key"] == "close_count"), None)
+    lit = [r for r in rules if r["key"] in CLOSE_LINE_KEYS and r["state"] in ("fired", "near")]
+    on = {r["key"] for r in lit}
+    be = k - credit
+    if not is_cc:
+        nums.update({"breakeven": be, "close_lines": len(lit),
+                     "premium_line": PREMIUM_CLOSE_X * credit if credit else None})
+    # s169 (Russ, 2026-11-29): a put through its strike is closed or rolled before assignment -- this replaces
+    # the old lean to take the shares while the name graded A-C. The lean appears where assignment is in
+    # prospect (the close lines reached, or the 21-day rule with the stock through the strike).
+    lean_assign = (None if (is_cc or spot > k) else
+                   ("HELM leans: close or roll before assignment -- buying back now costs about %s (%s); "
+                    "rolling out and down, if it still pays a net credit, is the alternative. Taking the shares "
+                    "is a decision to buy %d shares at %g (%s, effective basis %s), not the default.%s"
+                    % (_p(mark), _m(pnl, sign=True), 100 * n, k, _m(k * 100 * n), _p(be),
+                       "" if g in PASSING else " %s grades %s." % (p["ticker"], g or "ungraded"))))
+
+    if is_cc and (spot >= k or (delta is not None and abs(delta) >= TESTED_DELTA and dte <= TIME_EXIT_DTE)):
+        return _rec(p, "TESTED", "%s -- tested: roll up and out, or let the shares go?" % what,
                     "%s is at %s, %s %s the %g strike%s." % (
-                        p["ticker"], _p(spot), _p(through), "below" if spot <= k else "above", k,
+                        p["ticker"], _p(spot), _p(abs(spot - k)), "above" if spot >= k else "below", k,
                         "" if delta is None else " (delta %.2f)" % abs(delta)),
-                    nums, act="buy back now at about %s (%s); assignment would cost %s" % (
-                        _p(mark), _m(pnl, sign=True), _m(k * 100 * n)) + _roll_hint(p["ticker"]),
-                    lean=lean, marks=marks, as_of=as_of, rules=rules)
+                    nums, act="buy back now at about %s; or let the shares go at %g" % (_p(mark), k)
+                    + _roll_hint(p["ticker"]),
+                    lean=None, marks=marks, as_of=as_of, rules=rules)
+    if cnt is not None and cnt["state"] == "fired":
+        bits = []
+        if "tested" in on:
+            bits.append("%s below the %g strike" % (_p(abs(spot - k)), k))
+        if "breakeven" in on:
+            bits.append("below break-even %s" % _p(be))
+        if "premium_2x" in on:
+            bits.append("its buy-back %s is %g× the %s you sold it for"
+                        % (_p(mark), PREMIUM_CLOSE_X, _p(credit)))
+        why = " and ".join(bits) if len(bits) < 3 else ", ".join(bits[:-1]) + " and " + bits[-1]
+        return _rec(p, "CLOSE", "%s -- close: %s close lines"
+                    % (what, {2: "two of three", 3: "all three"}.get(len(lit), "%d of three" % len(lit))),
+                    "%s is at %s, %s." % (p["ticker"], _p(spot), why),
+                    nums, act="buy back now at about %s (%s)" % (_p(mark), _m(pnl, sign=True))
+                    + _roll_hint(p["ticker"]),
+                    lean=lean_assign, marks=marks, as_of=as_of, rules=rules)
     if kept is not None and kept >= PROFIT_TAKE:
         return _rec(p, "TAKE_PROFIT", "%s -- take the profit" % what,
                     "%.0f%% of the credit is taken (%s); the rule is 50%%." % (kept * 100, _m(pnl, sign=True)),
@@ -429,8 +480,13 @@ def _single_short(conn, p, legs, today):
         return _rec(p, "TIME_21", "%s -- close or roll: %d days left" % (what, dte),
                     "The rule closes at 21 days; %s." % status, nums,
                     act="buy back at about %s (%s)" % (_p(mark), _m(pnl, sign=True)) + _roll_hint(p["ticker"]),
-                    marks=marks, as_of=as_of, rules=rules)
-    return _rec(p, "HOLD", "%s -- hold" % what, status + ("; " + ", ".join(marks) if marks else "") + ".",
+                    lean=lean_assign, marks=marks, as_of=as_of, rules=rules)
+    heads = ""
+    if cnt is not None and cnt["state"] == "near":
+        heads = "; one close line reached (%s)%s" % (lit[0]["rule"].lower(),
+                                                     ", next %s" % cnt["line"] if cnt["line"] else "")
+    return _rec(p, "HOLD", "%s -- hold" % what,
+                status + heads + ("; " + ", ".join(marks) if marks else "") + ".",
                 nums, act="resting buy-back at %s" % _p(buy_half), marks=marks, as_of=as_of, rules=rules)
 
 
@@ -1318,7 +1374,8 @@ def _selftest():
       INSERT INTO watchlist VALUES ('HLD','Tech',1,'2026-12-01'),('TP','Tech',1,NULL),('T21','Tech',1,NULL),
         ('TB','Tech',1,NULL),('TD','Tech',1,NULL),('ER','Tech',1,'2026-10-28'),('OLD','Tech',1,NULL),
         ('DG','Tech',1,NULL),('LL','Tech',1,NULL),('PM','Tech',1,NULL),('PMX','Tech',1,NULL),
-        ('BIG','Bank',1,NULL),('CC','Food',1,'2026-11-05');
+        ('BIG','Bank',1,NULL),('CC','Food',1,'2026-11-05'),
+        ('L1','Tech',1,NULL),('L2','Tech',1,NULL),('L3','Tech',1,NULL),('A21','Tech',1,NULL);
       INSERT INTO ownership_quality VALUES ('TB','2026-10-24','B',''),('TD','2026-10-24','D',''),('TD','2026-07-01','A',''),
         ('BIG','2026-10-24','A',''),('CC','2026-10-24','B','');
     """)
@@ -1333,7 +1390,12 @@ def _selftest():
     csp('TP', 100, '2026-11-20', 2.00, 0.90, 112, -0.10)           # 55% -> take profit
     csp('T21', 100, '2026-11-13', 2.00, 1.50, 108, -0.25)          # 20 days -> close or roll
     csp('TB', 100, '2026-11-20', 2.00, 3.50, 98, -0.62)            # spot under strike, grade B -> lean assign
-    csp('TD', 100, '2026-11-20', 2.00, 3.50, 98, -0.62)            # grade D (latest) -> no default
+    csp('TD', 100, '2026-11-20', 2.00, 3.50, 98, -0.62)            # grade D (latest) -> named in the lean
+    # s169 (Russ, 2026-11-29): the close lines -- one alone holds, two close
+    csp('L1', 100, '2026-11-20', 2.00, 2.50, 99, -0.55)            # through the strike only -> hold, heads-up
+    csp('L2', 100, '2026-11-20', 2.00, 6.00, 101, -0.45)           # the buy-back at exactly 3x only -> hold
+    csp('L3', 100, '2026-11-20', 2.00, 6.00, 99, -0.60)            # strike + buy-back, above break-even -> close
+    csp('A21', 100, '2026-11-13', 2.00, 2.60, 99, -0.55)           # one line, 21 days -> close or roll before assignment
     csp('ER', 100, '2026-11-20', 2.00, 1.60, 109, -0.22)           # earnings in 4 days inside trade -> heads-up
     csp('OLD', 100, '2026-11-20', 2.00, 1.60, 109, -0.22, when='2026-10-12T15:15')  # stale
     c.execute("INSERT INTO positions VALUES ('NEW','a','CSP','NEW','OPEN','REAL',NULL)")   # s150: booked after the last snapshot
@@ -1396,10 +1458,31 @@ def _selftest():
     ok(R["HLD"]["marks"] == [], "earnings after expiry is not a mark")
     ok(v("TP") == "TAKE_PROFIT" and "$1.00" in R["TP"]["act"], "take profit at half the credit: %s" % R["TP"]["act"])
     ok(v("T21") == "TIME_21" and "20 days" in R["T21"]["headline"], "21-day rule: %s" % R["T21"]["headline"])
-    ok(v("TB") == "TESTED" and R["TB"]["lean"].startswith("HELM leans: take the shares") and "grades B" in R["TB"]["lean"],
-       "tested, grade B leans to assignment")
-    ok(v("TD") == "TESTED" and R["TD"]["lean"].startswith("No default") and "grades D" in R["TD"]["lean"],
-       "tested, latest grade D: no default (older A ignored)")
+    ok(v("TB") == "CLOSE" and R["TB"]["numbers"]["close_lines"] == 2
+       and "below break-even $98.00" in R["TB"]["reason"] and "grades" not in R["TB"]["lean"]
+       and R["TB"]["lean"].startswith("HELM leans: close or roll before assignment"),
+       "s169: the stock at break-even is two close lines -> close, and the lean is close or roll before assignment")
+    ok(v("TD") == "CLOSE" and "TD grades D." in R["TD"]["lean"] and "not the default" in R["TD"]["lean"],
+       "s169: a below-C name closes the same way, and its grade is named in the lean")
+    ok(v("L1") == "HOLD" and not R["L1"]["needs_you"] and R["L1"]["lean"] is None
+       and "one close line reached (stock through the strike)" in R["L1"]["reason"]
+       and "next buy-back $6.00 or stock $98.00" in R["L1"]["reason"],
+       "s169: one close line alone holds, with the next line to watch: %s" % R["L1"]["reason"])
+    ok(v("L2") == "HOLD" and "one close line reached (buy-back at 3× the premium)" in R["L2"]["reason"]
+       and "next stock $100.00" in R["L2"]["reason"],
+       "s169: the buy-back line alone holds, reached at exactly 3x: %s" % R["L2"]["reason"])
+    ok(v("L3") == "CLOSE" and R["L3"]["numbers"]["close_lines"] == 2
+       and R["L3"]["headline"].endswith("-- close: two of three close lines")
+       and "$1.00 below the 100 strike" in R["L3"]["reason"]
+       and "3× the $2.00 you sold it for" in R["L3"]["reason"],
+       "s169: the strike and the buy-back together close, above break-even: %s" % R["L3"]["reason"])
+    ok(v("A21") == "TIME_21" and R["A21"]["lean"] and "before assignment" in R["A21"]["lean"],
+       "s169: a put through its strike at 21 days is closed or rolled before assignment")
+    ok("if it still pays a net credit" in R["TB"]["lean"]
+       and "for a net credit is the alternative" not in R["TB"]["lean"],
+       "s169: the lean offers the roll without promising the credit -- `helm roll` prices it")
+    ok(R["T21"]["lean"] is None and R["HLD"]["lean"] is None,
+       "s169: no assignment lean on a put above its strike")
     ok(v("ER") == "HOLD" and R["ER"]["marks"] == ["earnings 10-28 (in 4 days)"] and not R["ER"]["needs_you"],
        "earnings inside 7 days -> a highlighted mark on the holding line: %s" % R["ER"]["marks"])
     FH = {f["headline"]: f for f in F}
@@ -1424,7 +1507,7 @@ def _selftest():
     # s146: the acts point to the tools
     ok("priced only when you ask" in R["PM"]["reason"] and R["PM"]["headline"].endswith("-- hold"), "s167: a PMCC with no short says a call is priced on request")
     ok("helm roll %s" % R["T21"]["ticker"] in R["T21"]["act"] and "helm roll %s" % R["TB"]["ticker"] in R["TB"]["act"],
-       "a put at 21 days and a tested put point to helm roll")
+       "a put at 21 days and a put at its close lines point to helm roll")
     ok("helm roll" not in R["DG"]["act"], "a run-off diagonal does not (helm roll covers puts, covered calls, PMCCs)")
     ok(all(R[t]["reason"] for t in R), "every recommendation carries a reason")
     pr = sorted(R.values(), key=lambda r: (r["priority"], r["ticker"]))
@@ -1437,12 +1520,23 @@ def _selftest():
         ok((SHORT_RULE_VERB[fired[0]] if fired else "HOLD") == v(t),
            "s155 rows agree with the verb for %s: %s vs %s" % (t, fired, v(t)))
     ok(rows("TB")["tested"]["reading"] == "spot $98.00 below strike 100", "tested reading: %s" % rows("TB")["tested"])
-    ok(rows("HLD")["tested"]["state"] == "pass" and rows("HLD")["take_profit"]["state"] == "next"
+    ok(rows("HLD")["tested"]["state"] == "next" and rows("HLD")["take_profit"]["state"] == "next"
        and rows("HLD")["take_profit"]["line"] == "buy back $1.00" and rows("HLD")["time_21"]["line"] == "10-30"
        and rows("HLD")["time_21"]["reading"] == "27 days",
        "next lines: the buy-back and the 21-day date: %s %s" % (rows("HLD")["take_profit"], rows("HLD")["time_21"]))
-    ok(rows("TB")["assign_default"]["line"] == "yes" and rows("TD")["assign_default"]["line"] == "no"
-       and "assign_default" not in rows("HLD"), "assignment default shown only beside a fired tested rule")
+    ok(not any("assign_default" in rows(t) for t in R if R[t]["rules"]),
+       "s169: the assignment-default row is gone with the rule it stated")
+    ok(rows("TB")["close_count"]["state"] == "fired" and rows("TB")["close_count"]["reading"] == "2 of 3 reached"
+       and rows("TB")["tested"]["state"] == "fired" and rows("TB")["breakeven"]["state"] == "fired"
+       and rows("TB")["premium_2x"]["state"] == "next",
+       "s169: two lines reached read as fired, the third as a line to watch")
+    ok(rows("L1")["close_count"]["state"] == "near" and rows("L1")["tested"]["state"] == "near"
+       and rows("L1")["close_count"]["line"] == "buy-back $6.00 or stock $98.00",
+       "s169: one line alone is amber, and the count names what reaches the second: %s" % rows("L1")["close_count"])
+    ok(rows("HLD")["close_count"]["state"] == "next"
+       and rows("HLD")["close_count"]["line"] == "stock $100.00 or buy-back $6.00"
+       and rows("HLD")["tested"]["reading"] == "spot $110.00, 9.1% above strike 100",
+       "s169: with no line reached the strike is what to watch: %s" % rows("HLD")["close_count"])
     ok(rows("BIG")["name_limit"]["state"] == "fired" and rows("HLD")["sector_limit"]["state"] == "fired",
        "limit rows: BIG over its name, Tech over its sector")
     ok(rows("CC")["cc_earnings"]["state"] == "fired", "covered call: earnings inside fires")
@@ -1592,16 +1686,37 @@ def _selftest():
        % [(r["position_id"] or r["ticker"] + "sh") for r in _it])
     ok(order_key("csco", "CSP") < order_key("CSCO", "PMCC") < order_key("CSCO", "SHARES") < order_key("DELL", "CSP"),
        "order_key: ticker first (case-blind), then the strategy order")
-    # s164: the display-only line at twice the premium
-    ok(premium_row(0.42, 0.84)["state"] == "near" and premium_row(0.42, 0.8399)["state"] == "next",
-       "s164: the 2x line: reached at exactly twice, not a cent under")
-    ok(premium_row(0.42, 0.10)["line"] == "buy-back $0.84" and premium_row(19.47, 76.70)["reading"] == "mid $76.70, sold $19.47",
-       "s164: the line's price and the reading: %s" % premium_row(19.47, 76.70))
-    ok(premium_row(1.0, None)["state"] == "next", "s164: no mid -> not reached")
-    ok("premium_2x" not in SHORT_RULE_VERB and "premium_2x" not in PMCC_ROW_VERB, "s164: the line is in no verb map")
+    # s169 (Russ, 2026-11-29): the three close lines, as a pure function
+    def pcr(spot, k, credit, mark):
+        return {r["key"]: r for r in put_close_rows(spot, k, credit, mark)}
+
+    ok(pcr(120, 100, 0.42, 1.26)["premium_2x"]["state"] == "near"
+       and pcr(120, 100, 0.42, 1.2599)["premium_2x"]["state"] == "next",
+       "s169: the buy-back line is reached at exactly 3x the premium, not a cent under")
+    ok(pcr(120, 100, 0.42, 0.10)["premium_2x"]["line"] == "buy-back $1.26"
+       and pcr(120, 100, 19.47, 76.70)["premium_2x"]["reading"] == "mid $76.70, sold $19.47",
+       "s169: the buy-back line's price and reading: %s" % pcr(120, 100, 19.47, 76.70)["premium_2x"])
+    ok(pcr(120, 100, 1.0, None)["premium_2x"]["reading"] == "no mid"
+       and pcr(120, 100, 1.0, None)["close_count"]["reading"] == "0 of 3 reached",
+       "s169: no stored mid -> that line cannot be read and is not counted")
+    ok(pcr(100, 100, 2.0, 1.0)["tested"]["state"] == "near"
+       and pcr(100.01, 100, 2.0, 1.0)["tested"]["state"] == "next",
+       "s169: the strike line is reached at the strike itself")
+    ok(pcr(98, 100, 2.0, 1.0)["close_count"]["state"] == "fired"
+       and pcr(98.01, 100, 2.0, 1.0)["close_count"]["state"] == "near"
+       and pcr(98, 100, 2.0, 1.0)["breakeven"]["reading"] == "spot $98.00, break-even $98.00",
+       "s169: break-even -- the strike less the premium -- is the second line")
+    ok(all(pcr(90, 100, 2.0, 7.0)[key]["state"] == "fired" for key in CLOSE_LINE_KEYS)
+       and pcr(90, 100, 2.0, 7.0)["close_count"]["reading"] == "3 of 3 reached",
+       "s169: all three lines reached")
+    ok("premium_2x" not in SHORT_RULE_VERB and "premium_2x" not in PMCC_ROW_VERB
+       and SHORT_RULE_VERB["close_count"] == "CLOSE",
+       "s169: the close verb comes from the count, not from a single line")
     _sh = [t for t in R if R[t]["strategy"] == "CSP" and R[t]["verb"] != "STALE"]
-    ok(_sh and all("premium_2x" in rows(t) for t in _sh), "s164: every read open put carries the line: %s" % _sh)
-    ok(all("premium_2x" not in rows(t) for t in R if R[t]["strategy"] != "CSP"), "s164: nothing but a put carries it")
+    ok(_sh and all(all(x in rows(t) for x in ("close_count",) + CLOSE_LINE_KEYS) for t in _sh),
+       "s169: every read open put carries the count and its three lines: %s" % _sh)
+    ok(all(not any(x in rows(t) for x in ("close_count", "premium_2x", "breakeven")) for t in R
+           if R[t]["strategy"] != "CSP"), "s169: nothing but a put carries them")
     print("advice selftest:", "PASS (%d checks)" % len(ran) if not fails else "%d FAIL" % len(fails))
     return 1 if fails else 0
 
