@@ -7,7 +7,7 @@ future session builds; most sessions add nothing.*
 
 *First cut 2026-09-20, curated from the lessons list and the decisions scattered
 through `claude/HELM-worklist.md` (frozen). Russ reads it once before it is trusted.
-Last updated 2026-11-28 (s167: no standing reminder to sell a call; the put and spread lists refuse stale prices; the smaller-of-two sizing, the spread cap and the stale limits file built; the put/spread selection redesign decided, not built; industry-standard terms · s168, the same afternoon: financial health on the put and spread lists is a warning, not a gate). Earlier entries of this line: `claude/HELM-standing-rules-history.md`, "The last-updated line". **Kept as a mirror on the Mac at
+Last updated 2026-11-29 (s169: a sold put's exit advice is the three close lines, any two of three, the buy-back line at three times the premium; close or roll before assignment, no grade-based default · s167: no standing reminder to sell a call; the put and spread lists refuse stale prices; the smaller-of-two sizing, the spread cap and the stale limits file built; the put/spread selection redesign decided, not built; industry-standard terms · s168, the same afternoon: financial health on the put and spread lists is a warning, not a gate). Earlier entries of this line: `claude/HELM-standing-rules-history.md`, "The last-updated line". **Kept as a mirror on the Mac at
 `~/Projects/helm/_records/HELM-standing-rules.md` — edit that copy, publish with
 `project_write local_path`.***
 
@@ -106,6 +106,35 @@ Reference entry and its "?" in the same change. The board's one closing price is
 changes is decided separately, and the Book is told before its file changes.*
 
 ## Settled decisions
+
+### Built 2026-11-29 (s169) -- exit advice on puts
+
+- **A sold put's exit advice is the three close lines, any two of three (Russ, 2026-11-27; built and installed 2026-11-29):**
+  the stock at or below the strike · the buy-back (the stored mid) at or above **three times** the premium taken in · the stock
+  at or below break-even (the strike less the premium). **One line alone is a heads-up, not a close** -- it shows amber, the put
+  holds, and the remaining line is shown as the price to watch. Break-even always sits below the strike, so it never lights
+  alone: in practice the rule bites when the stock is below break-even, with the buy-back line as the backstop for a volatility
+  spike. `helm/advice.py` `put_close_rows`; the count row decides the recommendation (CLOSE). A single-line heads-up never
+  reaches the "needs you" list; the 21-day rule still fires on its own.
+- **Why three times the premium and not twice (Russ, 2026-11-29 13:22, after the comparison):** a loss rule of "twice the
+  credit" means the option's PRICE reaching three times it -- collect $1.00, close at $3.00, a $2.00 loss. Built first at twice
+  the price (a loss of one times the credit) the line also fired with the stock between the strike and break-even, where the
+  trade still wins at expiry; on the 87 closed real puts those extra firings cost about $5,000 on names the desk would still
+  trade. **If the account means the tighter level, that is Russ's to settle with the Book -- the desk does not assume it, and
+  the two-of-three SHAPE is the account's, not the desk's, to change.** This supersedes s164's display-only line at twice the
+  premium: the same line now sits at three times, inside the count.
+- **Assignment has no default (built s169).** A put through its strike is advised to **close or roll before assignment**; the
+  lean names what taking the shares would cost and offers the roll **without promising its credit** (`helm roll` prices it).
+  The grade-based "assignment accepted by default while the name grades A-C" is retired, with the row that showed it on Today,
+  on the put card and on the reference page. A put deep enough to carry real early-assignment risk is already below break-even,
+  so two lines are lit and the advice already says close -- which is why no separate "assignment looms" test is needed (Russ,
+  2026-11-27).
+- **The 50% profit-take and the 21-day close-or-roll are unchanged, and they are the better-supported rules.** The published
+  premium-selling research endorses both and argues against mechanical loss exits in general; the close lines are kept as
+  insurance against the single bad trade, at the least damaging level that research names. **Do not defend them as a
+  money-maker:** on HELM's 87 closed real puts they cost money on the names the desk still trades (14 firings, -$4,843) and
+  earn it only on names the grade filter now excludes (11 firings, +$17,458). Evidence tiers: the 50% and 21-day rules A; the
+  3x level B (convention, with studies at that level); break-even as a trigger B. Replay scripts in `_s169/`.
 
 ### Built and decided 2026-11-27 night → 11-28 (s167, Russ working directly with HELM)
 
