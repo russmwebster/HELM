@@ -7,7 +7,7 @@ future session builds; most sessions add nothing.*
 
 *First cut 2026-09-20, curated from the lessons list and the decisions scattered
 through `claude/HELM-worklist.md` (frozen). Russ reads it once before it is trusted.
-Last updated 2026-11-30 (s170: a trade is dated the day it happened, not the day Fidelity posted it; the switch to the Book's trades file has a plan and a target date · s169c: a sold put's crash count is per name and per strike, not a flat share of the cash · s169: a sold put's exit advice is the three close lines, any two of three, the buy-back line at three times the premium; close or roll before assignment, no grade-based default · s167: no standing reminder to sell a call; the put and spread lists refuse stale prices; the smaller-of-two sizing, the spread cap and the stale limits file built; the put/spread selection redesign decided, not built; industry-standard terms · s168, the same afternoon: financial health on the put and spread lists is a warning, not a gate). Earlier entries of this line: `claude/HELM-standing-rules-history.md`, "The last-updated line". **Kept as a mirror on the Mac at
+Last updated 2026-11-30 (s171: the Book owns how a name is sorted and HELM owns the list; the condition of the price is shown, never a gate; one reader of the morning volatility reading, the Book, on a date Russ sets · s170: a trade is dated the day it happened, not the day Fidelity posted it; the switch to the Book's trades file has a plan and a target date · s169c: a sold put's crash count is per name and per strike, not a flat share of the cash · s169: a sold put's exit advice is the three close lines, any two of three, the buy-back line at three times the premium; close or roll before assignment, no grade-based default · s167: no standing reminder to sell a call; the put and spread lists refuse stale prices; the smaller-of-two sizing, the spread cap and the stale limits file built; the put/spread selection redesign decided, not built; industry-standard terms · s168, the same afternoon: financial health on the put and spread lists is a warning, not a gate). Earlier entries of this line: `claude/HELM-standing-rules-history.md`, "The last-updated line". **Kept as a mirror on the Mac at
 `~/Projects/helm/_records/HELM-standing-rules.md` — edit that copy, publish with
 `project_write local_path`.***
 
@@ -106,6 +106,30 @@ Reference entry and its "?" in the same change. The board's one closing price is
 changes is decided separately, and the Book is told before its file changes.*
 
 ## Settled decisions
+
+### Decided 2026-11-30 evening (s171) -- the condition of the price, and who sorts a name (Russ, with the Book)
+
+- **The Book owns how a name is sorted; HELM owns the list (Russ, 2026-11-30: "I want to ensure a coordinated solution
+  between HELM and the Book"; the Book agreed the same evening).** The Book publishes each name's price condition (steady /
+  mixed / fallen / too new) and, once Russ has corrected its first cut, its same-bet group, as columns in
+  `for-desks/prices/figures.csv`. HELM groups its put and spread lists by them and **keeps no copy of the lines** -- read
+  fresh at every run, like every other figure from that folder. The lines are the Book's to change and are left alone for a
+  month or two of lists: steady = at or above both the 50- and 200-day average and 20-day movement at or under 35% a year ·
+  fallen = below the 200-day · mixed = the rest · too new = fewer than 200 trading days of prices.
+- **The condition of the price is shown on the put and spread lists, never used to take a name off or to re-rank it.** Gate
+  on facts, display judgments: the five puts sold into the November decline are a lead, not a finding. The list is grouped so
+  its top is never all one condition unseen, each line shows its distance from the 200-day, and a same-bet count sits above
+  it (HELM's own count until the Book's column exists). Ranking, rules and sizing are unchanged; every run records the group.
+  **Approved by Russ 17:33, not built at s171.**
+- **A stale price table never sorts a list:** a row whose `as_of` is more than one trading day behind the last close -> the
+  list ungrouped, with a warning; one name's row behind the rest -> that name alone. Test `as_of`, not the file's time.
+- **The "are options rich" reading is to have one reader, the Book, with the guard at its source** -- a reading far from the
+  days before it is marked suspect, the last good one beside it, and left out of the rank and of the year's high and low. HELM
+  keeps the one independent check, the chain's own figure against the morning reading, at list time. Staged like the trades
+  switch, on a date Russ sets; **until then HELM takes its own reading at 09:35.** Two readers of one broker figure are not a
+  check on each other (QQQ read 125.88 in both files on 11-30 against about 31 in its chain).
+- **The market light, when it is built, reads the Book's `vix_vs_3m` only** -- a line at exactly 1.00 is not read from two
+  price sources.
 
 ### Decided 2026-11-30 (s170) -- the day a trade happened, and the switch to the Book's trades file
 

@@ -94,7 +94,8 @@ Update **this file** in place: edit the Mac copy `~/Projects/helm/_records/HELM-
 - **Carried, not done:** `helm restart pg` (s169 / s169c) still unconfirmed · s170's files still uncommitted · no import since
   11-26, so no dry run was owed after 12:00 · 12-01 is the date set to decide the legacy commands.
 - **Not committed (s171):** `_records/HELM-handover.md`, `_records/HELM-handover-history-2026-11-30.md` (new),
-  `_s171/checkpoint_s171.py`. Nothing in the engine, the board or the database was touched by this session. The project memory
+  `_records/HELM-standing-rules.md` (one Settled-decisions block added on Russ's word, 18:07), `_s171/checkpoint_s171.py`,
+  `_s171/rules_s171.py`. Nothing in the engine, the board or the database was touched by this session. The project memory
   note is `areas/put-list-price-condition.md`.
 
 ## s170 (2026-11-30, Monday) -- the Book's trades reader learns the true day and the assignment mark; the dry-run week started, 7 December set as the switch target.
