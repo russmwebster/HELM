@@ -1,0 +1,91 @@
+s170 (2026-11-30) -- the Book-sourced reader learns the four columns the Book added at 09:35 this morning:
+the day a trade really happened, and the assignment mark on both halves of a pair.
+STILL NOT INSTALLED IN HELM: nothing imports _s169b/bookfills.py. Step 2 of the build order.
+
+== what changed in _s169b/bookfills.py (backup .bak-20261130-s170)
+the day      . a row is dated on the Book's true_trade_date; the day Fidelity posted it is kept as the
+               row's run_date (the only place run_date is used is the broker_fills record, so the audit
+               trail still shows what Fidelity printed). The booker dates a close, an assignment and the
+               sleeve's change from as_of, so this is the day the sleeve moves.
+the pair     . the share leg of an assignment is found through arrived_by + pair_fill_id instead of being
+               guessed. The facts the booker itself checks are still checked (same day, price = strike,
+               100 x contracts, shares in for a put and out for a call); a pair that fails them is
+               reported, not labelled, because the booker would refuse it anyway.
+an exercise  . dated the true day, never labelled as an assignment: HELM reports an exercise and Russ
+               books it by hand, so dressing its share line as an assignment would hand the booker a
+               trade it must not take. Two independent guards (the arrived_by test and the ASSIGNED
+               event test) -- removing either leaves the other holding.
+no columns   . a file without the four columns reads as this did before (posted day, matched on facts)
+               and says so in Export.dating, rather than failing.
+the key      . unchanged: still the Book's fill_id with the POSTED day. The Book says the two August
+               Lam cases show the posted day because Fidelity's wording is in no download on hand; if a
+               true day is filled in later, a key built on it would re-book a trade already booked.
+reported     . Export.labelled (what was labelled and how), .pair_faults (a pairing that does not hold),
+               .moved_days (every row whose day moved off the posted day), .dating (the fallback warning).
+
+== tests, 2026-11-30, fixtures only -- no database read, nothing booked
+_s170/verify_truedays.py ... 46 checks pass. The Alphabet case exactly as the Book describes it (both
+                             halves to 11-05, the share line written the way the booker looks for it); the
+                             same file with the columns removed; a call-away; an exercise; a pairing whose
+                             shares came in off the strike; halves dated differently; an orphan mark; an
+                             ordinary purchase on an assignment's day left alone; the key's stability; seven
+                             unreadable true-day values; an ordinary sale; another desk's row and an
+                             unassigned row; a partial assignment (13 of 20 contracts, 1,300 shares).
+_s170/perturb.sh ........... six perturbations, each failing the suite, the control passing: always use the
+                             posted day; label an exercise; trust the Book without checking the facts; let
+                             the key move with the true day; drop the no-columns fallback; let the halves be
+                             dated differently.
+
+== the real file, read at 10:10 after Russ connected the Book's folder (10:09)
+trades.csv as rebuilt 09:32: 522 rows, 127 marked for HELM, 353 unassigned, 42 another desk's or another
+account's, all 21 columns present. Two rows carry a true day different from the posted day -- both halves of
+the Alphabet assignment, read as 11-05 against Fidelity's 11-06. One share line labelled, paired by the Book,
+no pair faults, no dating warning.
+
+reader against reader (_s169b/readers.py, PYTHONPATH=_s169b): 59 trades carried by both sources, EVERY field
+still matches -- unchanged by this change.
+
+the dry run (_s169b/dryrun.py on a VACUUM INTO copy in /tmp): at the old cutoff 56 items -- 53 already booked,
+1 open, 1 report. **The Alphabet assignment now reads "2026-11-05 GOOGL 2026-11-20 PUT 335 x1 assigned --
+already booked in HELM" against position GOOGL-CSP-20261015-CED969.** Before the columns it was a REPORT,
+because the file's 11-06 did not match HELM's close date of 11-05. The only report left is the Pfizer put
+(the file keeps 10 + 10 apart where HELM holds one 20-contract position) -- the known add-on case, not a
+dating fault. At a cutoff on the switch date: 0 items, so the switch still cannot re-book history.
+
+the two August Lam rows are unassigned in the journal (tracked_by empty on all four halves), so the reader
+reports them and never books them; they were HELM's trades (the 06-29 iron condor) and sit well before any
+switch date. Told to the Book at 10:12.
+
+== the dry-run week (Russ, 2026-11-30 11:26 -- "go your lean")
+dry runs start today, run after every import; target switch date Monday 7 December, pushed to the 14th if the
+week is too quiet to show an ordinary open and a close agreeing both ways, and no later than the start of
+January. Bar: one open and one close identical, nothing unexplained. The download reader stays in place and
+dormant, so the switch is reversible the same day. Russ also settled the dating question: an assignment is
+dated the day it happened (the Book's true day), not the day Fidelity posted it.
+
+_s170/daily_dryrun.py ...... the daily comparison: both ways in, the same cutoff, the same book, item by item,
+                             on a VACUUM INTO copy; applies nothing, writes _s170/dryruns/YYYY-MM-DD-HHMM.txt,
+                             exit 0 agreed / 1 differs / 2 a side could not be read.
+                             Run: cd ~/Projects/helm && python3 _s170/daily_dryrun.py
+                             First run 2026-11-30 11:29: AGREED from the watch date on.
+   why it counts from a watch date: a row read from the Book carries a different key from the same row read
+   from a download (deliberately -- the two sources are told apart), so at the switch every historical row in
+   the Book's file re-plans and comes out "already booked". It books nothing, but it is noise in a comparison
+   and it will be a long list on the first real run. **At the switch, set the import's cutoff to the switch
+   date** -- tested at a cutoff on the switch date, the plan proposes 0 items.
+
+== the two-sales case is not a reader difference (checked 2026-11-30)
+When one contract is sold twice, the Book's file keeps the sales as separate rows and HELM holds them as one
+position. Field by field, the Book's rows for such a case are IDENTICAL to the download's rows (days, sizes,
+prices, commissions, fees), so the booker receives the same input and cannot behave differently. Probes:
+two rows of one order on one day group into a single position at the weighted average price, as the download
+reader does; two sales on different days, neither yet booked, plan as two opens in one run -- which is what
+the download reader does too, and the add-on path then applies at the second run. The REPORT both sides raise
+on the old case is a replay artifact (HELM already holds the merged position), raised by BOTH readers today.
+
+== owed before the dry-run week
+_s169b/readers.py and dryrun.py put /tmp/s169b on the path, which no longer exists: run them with
+PYTHONPATH=~/Projects/helm/_s169b, or point them at that folder.
+
+== checksums
+see CHECKSUMS.txt (same folder)

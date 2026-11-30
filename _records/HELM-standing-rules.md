@@ -7,7 +7,7 @@ future session builds; most sessions add nothing.*
 
 *First cut 2026-09-20, curated from the lessons list and the decisions scattered
 through `claude/HELM-worklist.md` (frozen). Russ reads it once before it is trusted.
-Last updated 2026-11-30 (s169c: a sold put's crash count is per name and per strike, not a flat share of the cash · s169: a sold put's exit advice is the three close lines, any two of three, the buy-back line at three times the premium; close or roll before assignment, no grade-based default · s167: no standing reminder to sell a call; the put and spread lists refuse stale prices; the smaller-of-two sizing, the spread cap and the stale limits file built; the put/spread selection redesign decided, not built; industry-standard terms · s168, the same afternoon: financial health on the put and spread lists is a warning, not a gate). Earlier entries of this line: `claude/HELM-standing-rules-history.md`, "The last-updated line". **Kept as a mirror on the Mac at
+Last updated 2026-11-30 (s170: a trade is dated the day it happened, not the day Fidelity posted it; the switch to the Book's trades file has a plan and a target date · s169c: a sold put's crash count is per name and per strike, not a flat share of the cash · s169: a sold put's exit advice is the three close lines, any two of three, the buy-back line at three times the premium; close or roll before assignment, no grade-based default · s167: no standing reminder to sell a call; the put and spread lists refuse stale prices; the smaller-of-two sizing, the spread cap and the stale limits file built; the put/spread selection redesign decided, not built; industry-standard terms · s168, the same afternoon: financial health on the put and spread lists is a warning, not a gate). Earlier entries of this line: `claude/HELM-standing-rules-history.md`, "The last-updated line". **Kept as a mirror on the Mac at
 `~/Projects/helm/_records/HELM-standing-rules.md` — edit that copy, publish with
 `project_write local_path`.***
 
@@ -106,6 +106,30 @@ Reference entry and its "?" in the same change. The board's one closing price is
 changes is decided separately, and the Book is told before its file changes.*
 
 ## Settled decisions
+
+### Decided 2026-11-30 (s170) -- the day a trade happened, and the switch to the Book's trades file
+
+- **Every trade is dated the day it happened, not the day Fidelity posted it (Russ, 2026-11-30).** The Book publishes
+  the true day on every row of `for-desks/trades.csv` (`true_trade_date`: Fidelity's as-of day where it states one,
+  otherwise the posted day), and the assignment or exercise mark on both halves of a pair. HELM books on the true day
+  and keeps Fidelity's posted day in the record (`broker_fills.run_date`). It matters because Fidelity posts an
+  assignment the business day AFTER it happens, and the day the shares arrive is the day the sleeve changes. **This
+  settles the s169b question of whose assignment date wins: the Book's true day.**
+- **The switch plan (Russ, 2026-11-30 11:26).** The side-by-side dry runs run after every import from 11-30
+  (`_s170/daily_dryrun.py`: both readers, one cutoff, one book, item by item, on a `VACUUM INTO` copy; applies nothing).
+  **Target switch date Monday 7 December**, pushed to the 14th if the week is too quiet to show an ordinary open and
+  close agreeing both ways, and no later than the start of January. The bar: one open and one close identical both ways,
+  nothing unexplained. **The download reader stays in place, dormant, so the switch can be undone the same day.** On
+  install the import's cutoff is set to the switch date, so no history is re-planned. **Until the switch, trades still
+  enter through `helm fills` from the website downloads.**
+- **A reader never labels an exercise as an assignment.** HELM reports an exercise and Russ books it by hand, so a share
+  line dressed as an assignment would hand the booker a trade it must not take.
+- **A row's key never includes the true day.** The Book may fill a true day in later (it has none for the two August Lam
+  cases -- Fidelity's wording for them is in no download on hand), and a key built on it would re-book a trade already
+  booked. The key is the Book's own fill id with the POSTED day, prefixed so a row read from the Book can never be
+  mistaken for the same trade read from a download.
+- **HELM reads `for-desks/` read-only, and never copies a figure out of it** -- read it fresh at every run. The folder is
+  connected to a session by Russ (a request from the session itself can be refused); it mounts as `$HOME/mnt/for-desks`.
 
 ### Built 2026-11-30 (s169c) -- a sold put's crash count is per name
 
@@ -593,6 +617,11 @@ lean" on the two sizing choices below. Where a line further down this file says 
   *(s122.)*
 
 ## While verifying
+
+- **Compare the rows, not the wording, before believing two sources differ.** 2026-11-30: the
+  "the Book keeps same-contract sales apart where HELM merges them" worry read as a reader fault for two sessions. Field
+  by field the Book's rows are identical to the download's (days, sizes, prices, commissions, fees) and BOTH readers
+  raise the same report on that trade -- it was a replay artifact, because the booker matches against what is open now.
 
 - **Build in a scratch copy, never in a live folder; send a file to `~/Projects/helm`, `helm-pg` or `options-screen` only after
   its tests have passed — never in the same step as the test.** *(s160, broken twice: a draft written straight into the live

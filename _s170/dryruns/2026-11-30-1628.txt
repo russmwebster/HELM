@@ -1,0 +1,74 @@
+HELM -- side-by-side dry run, 2026-11-30 16:28
+the book: /sessions/rcw-01tujryqzrslhhgmuqvgrvet/mnt/helm/data/helm.db (read-only; compared on a copy)
+the Book's file: /sessions/rcw-01tujryqzrslhhgmuqvgrvet/mnt/for-desks/trades.csv
+downloads: /sessions/rcw-01tujryqzrslhhgmuqvgrvet/mnt/Downloads
+differences counted from 2026-11-30; before that both sides replay the same history
+
+the Book's file: 127 rows for this desk, 353 not yet assigned to a desk, built 2026-11-30T09:32
+  dated the day it happened: GOOGL share : happened 2026-11-05, Fidelity posted it 2026-11-06
+  dated the day it happened: GOOGL assigned 335: happened 2026-11-05, Fidelity posted it 2026-11-06
+the downloads: 3 file(s), 299 rows
+
+the downloads would book 1 item(s); the Book's file 56
+they agree on 0
+
+differences from 2026-11-30: 2  <-- this is the number that matters
+** only the downloads would book: [REPORT] 2026-11-24 -PFE261218P28: part of this group was imported before -- not booked again; check by hand
+   only the Book's file would book: [MATCHED] 2026-10-26 IBM 2026-10-30 CALL 235 x2 closed -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-10-26 IBM 2026-12-18 CALL 220 x2 closed -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-10-29 ABBV 2026-11-20 PUT 270 x1 closed -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-10-29 DELL 2026-12-04 PUT 430 x1 opened -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-10-29 HD 2026-11-20 PUT 300 x1 closed -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-10-29 JPM 2026-11-20 PUT 335 x2 closed -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-10-30 EQT 2026-11-20 CALL 55 x5 closed -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-10-30 EQT 2026-12-18 CALL 52.5 x5 closed -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-10-30 JPM 2026-11-20 CALL 340 x2 closed -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-10-30 JPM 2026-12-18 CALL 325 x2 closed -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-10-30 NVDA 2026-12-04 CALL 225 x1 opened -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-10-30 NVDA 2027-12-17 CALL 160 x1 opened -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-10-30 WMT 2026-11-20 PUT 113 x2 closed -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-10-30 XLE 2026-12-04 PUT 67 x8 opened -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-03 AMZN 2026-11-20 PUT 245 x2 closed -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-03 FCX 2026-12-18 PUT 57.5 x5 opened -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-03 NKE 2026-12-18 CALL 42.5 x1 opened -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-03 NKE 2028-01-21 CALL 27.5 x1 opened -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-03 VST 2026-11-20 PUT 140 x2 closed -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-04 CVX 2026-12-18 CALL 230 x1 opened -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-04 CVX 2028-01-21 CALL 170 x1 opened -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-04 VLO 2026-12-18 PUT 330 x1 opened -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-05 GOOGL 2026-11-20 PUT 335 x1 assigned -- already booked in HELM
+   only the Book's file would book: [MATCHED] 2026-11-05 NVDA 2026-12-04 CALL 225 x1 closed -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-06 GE 2026-12-18 PUT 300 x1 opened -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-06 VRT 2026-12-18 PUT 165 x3 opened -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-06 XLE 2026-12-04 PUT 67 x8 closed -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-09 CSCO 2026-11-20 PUT 105 x3 closed -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-09 CVX 2026-12-18 CALL 230 x1 closed -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-09 DELL 2026-12-04 PUT 430 x1 closed -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-10 GE 2026-12-18 PUT 300 x1 closed -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-10 SMH 2026-12-11 PUT 447.5 x1 opened -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-10 VRT 2026-12-18 PUT 165 x3 closed -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-10 XLE 2026-12-11 PUT 59.5 x8 opened -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-11 ABBV 2026-12-18 CALL 310 x1 opened -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-11 ABBV 2027-09-17 CALL 240 x1 opened -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-11 AVGO 2026-12-11 PUT 330 x1 opened -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-11 DELL 2026-12-11 PUT 345 x1 opened -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-11 SMH 2026-12-11 PUT 447.5 x1 closed -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-12 VLO 2026-12-18 PUT 330 x1 closed -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-12 XLE 2026-12-11 PUT 59.5 x8 closed -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-13 CVX 2026-12-18 CALL 230 x1 opened -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-17 NKE 2026-12-18 CALL 42.5 x1 closed -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-18 CVX 2026-12-18 CALL 230 x1 closed -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-18 FCX 2026-12-18 PUT 57.5 x5 closed -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-19 ABBV 2026-12-18 CALL 310 x1 closed -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-19 NVDA 2027-12-17 CALL 160 x1 closed -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-20 ABBV 2027-01-15 CALL 310 x1 opened -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-20 CVX 2027-01-15 CALL 230 x1 opened -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-23 AVGO 2026-12-11 PUT 330 x1 closed -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-23 DELL 2026-12-11 PUT 345 x1 closed -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-23 GOOGL 2027-01-15 CALL 315 x1 opened -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-24 PFE 2026-12-18 PUT 28 x20 closed -- already in HELM
+   only the Book's file would book: [MATCHED] 2026-11-25 GOOGL 2027-01-15 CALL 315 x1 closed -- already in HELM
+   only the Book's file would book: [OPEN] 2026-11-12 CSP sold PFE put 28 2026-12-18 x10 at 0.40; collateral $28,000; 50% buy-back 0.20
+** only the Book's file would book: [REPORT] 2026-11-10 PFE 2026-12-18 PUT 28 x10 short opened -- HELM has 20 contracts opened that day, Fidelity 10; not booked again, check by hand
+
+a line without ** is before the watch date: both sides replay old history against a book that has moved on, which misfires by construction.

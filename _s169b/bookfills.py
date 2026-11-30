@@ -19,6 +19,7 @@ import os
 import re
 
 from dataclasses import replace
+from datetime import datetime
 
 from helm.brokerfills import Export, Fill
 
@@ -28,6 +29,28 @@ FMT = "BOOK_TRADES"
 SYMBOL = re.compile(r"^-?([A-Z]+)(\d{2})(\d{2})(\d{2})([CP])(\d+(?:\.\d+)?)$")
 COLUMNS = ("fill_id", "trade_date", "settle_date", "account", "event", "side", "open_close", "symbol", "kind",
            "quantity", "price", "commission", "fees", "amount", "description", "position_id", "tracked_by")
+# Added by the Book on 2026-11-30. Expected, not required: a file without them still reads, dated on the
+# posted day, with an assignment's share line matched on its facts -- which is what this reader did before.
+TRUE_COLUMNS = ("true_trade_date", "true_date_basis", "arrived_by", "pair_fill_id")
+ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _true_date(row, posted):
+    """The day the trade really happened, from the Book's `true_trade_date` -- Fidelity's as-of day where it
+    states one, otherwise the posted day. It matters because Fidelity posts an assignment the business day
+    AFTER it happens: the November Alphabet put was assigned on the 5th and posted on the 6th, and the day
+    the shares arrive is the day the sleeve changes. Unreadable or absent -> the posted day, as before.
+
+    Returns (date, from_true_day). The posted day is kept as the row's run_date either way, so the record
+    still shows what Fidelity printed."""
+    text = (row.get("true_trade_date") or "").strip()[:10]
+    if not ISO_DATE.match(text):
+        return posted, False
+    try:
+        datetime.strptime(text, "%Y-%m-%d")
+    except ValueError:
+        return posted, False
+    return text, text != posted
 
 
 def _num(value, default=None):
@@ -94,8 +117,9 @@ def _fill(i, row):
             # a bought close closes a SHORT leg; a sold close closes a LONG leg (brokerfills._classify)
             direction, close_label = ("SHORT" if side == "BUY" else "LONG"), "CLOSING"
     raw = _action(row, option_type, is_option, qty)
-    date = (row.get("trade_date") or "")[:10]
-    return Fill(row=i, run_date=date, as_of=date, dated_from_as_of=False,
+    posted = (row.get("trade_date") or "")[:10]
+    date, from_true = _true_date(row, posted)
+    return Fill(row=i, run_date=posted, as_of=date, dated_from_as_of=from_true,
                 action=raw[:40], event=event, is_option=is_option,
                 symbol=(row.get("symbol") or "").strip(), ticker=ticker, option_type=option_type,
                 strike=strike, expiration=expiration, leg_direction=direction, open_close=close_label,
@@ -110,6 +134,31 @@ def _key(row):
     base = "book|%s|%s|%s|%s|%s" % (row.get("fill_id"), (row.get("trade_date") or "")[:10],
                                     (row.get("symbol") or "").strip(), row.get("quantity"), row.get("price"))
     return hashlib.sha256(base.encode()).hexdigest()[:24]
+
+
+def _pair_fault(share, opt):
+    """The facts the booker itself checks on an assignment's share line (fillimport._assign_item,
+    _call_away_item). Returns a plain-words fault, or None when the pair holds."""
+    if opt.strike is None or share.price is None:
+        return "no strike, or no price on the shares"
+    if opt.as_of != share.as_of:
+        return "different days -- shares %s, option %s" % (share.as_of, opt.as_of)
+    if abs(abs(share.qty) - 100 * abs(opt.qty)) > 0.5:
+        return "%d shares against %d contracts" % (abs(share.qty), abs(opt.qty))
+    if abs(share.price - float(opt.strike)) >= 0.005:
+        return "shares at %g, strike %g" % (share.price, opt.strike)
+    if (opt.option_type == "PUT" and share.qty <= 0) or (opt.option_type == "CALL" and share.qty >= 0):
+        return "shares on the wrong side for %s" % (opt.option_type or "?").lower()
+    return None
+
+
+def _relabel(share, opt):
+    """The share line, written the way Fidelity writes the share leg of an assignment or a call-away."""
+    puts = opt.option_type == "PUT"
+    word = "ASSIGNED PUTS" if puts else "ASSIGNED CALLS"
+    raw = "YOU %s %s AS OF %s %s" % ("BOUGHT" if puts else "SOLD", word, share.as_of,
+                                     re.sub(r"^YOU (BOUGHT|SOLD) ", "", share.raw_action))
+    return replace(share, raw_action=raw, action=raw[:40])
 
 
 def _label_assignment_shares(fills):
@@ -148,6 +197,56 @@ def _label_assignment_shares(fills):
     return out, notes
 
 
+def _label_from_pairs(fills, rows):
+    """Label the share leg of an assignment using the Book's own mark (2026-11-30): `arrived_by` says
+    assignment or exercise on BOTH halves, and `pair_fill_id` on each half names the other, so the pair is a
+    lookup instead of a guess. The facts the booker checks are still checked, and a pair that fails them is
+    reported rather than labelled -- the booker would refuse it anyway, and a wrong label is worse than none.
+
+    An EXERCISE is not labelled: HELM reports an exercise and Russ books it by hand, so dressing its share
+    line as an assignment would hand the booker a trade it must not take.
+
+    Returns (fills, notes, faults, unpaired) where unpaired are the share rows the Book did not pair -- they
+    go on to the older matching-on-facts path."""
+    out, notes, faults, unpaired = list(fills), [], [], []
+    by_id = {}
+    for idx, row in enumerate(rows):
+        fid = (row.get("fill_id") or "").strip()
+        if fid:
+            by_id[fid] = idx
+    for i, share in enumerate(out):
+        if share.is_option or share.event != "SHARE" or share.price is None:
+            continue
+        row = rows[i]
+        arrived = (row.get("arrived_by") or "").strip().lower()
+        pair = (row.get("pair_fill_id") or "").strip()
+        if not arrived:
+            unpaired.append(i)
+            continue
+        if arrived == "exercise":
+            notes.append("%s %s x%d: the share leg of an exercise -- left unlabelled, exercises are booked "
+                         "by hand" % (share.as_of, share.ticker, abs(share.qty)))
+            continue
+        target = by_id.get(pair)
+        if target is None or not out[target].is_option or out[target].event != "ASSIGNED":
+            faults.append("%s %s x%d is marked as arriving by assignment, but its other half (%s) is not an "
+                          "assigned option in this file" % (share.as_of, share.ticker, abs(share.qty),
+                                                            pair or "not named"))
+            unpaired.append(i)
+            continue
+        opt = out[target]
+        fault = _pair_fault(share, opt)
+        if fault:
+            faults.append("%s %s: the Book pairs these shares with the %s %g %s, but %s -- not labelled"
+                          % (share.as_of, share.ticker, opt.option_type, opt.strike, opt.expiration, fault))
+            continue
+        out[i] = _relabel(share, opt)
+        notes.append("%s %s x%d at %g labelled as the share leg of the %s %g %s assignment (paired by the "
+                     "Book)" % (share.as_of, share.ticker, abs(share.qty), share.price, opt.option_type,
+                                opt.strike, opt.expiration))
+    return out, notes, faults, unpaired
+
+
 def read_trades(path, desk=DESK, account=ACCOUNT):
     """One Export of the desk's rows, plus the rows the journal has not assigned (reported, never booked).
     Returns (Export, unassigned) where unassigned is a list of (row number, dict). The Export carries
@@ -157,7 +256,7 @@ def read_trades(path, desk=DESK, account=ACCOUNT):
     if rows and [c for c in COLUMNS if c not in rows[0]]:
         raise ValueError("the Book's trades file is missing columns: %s"
                          % ", ".join(c for c in COLUMNS if c not in rows[0]))
-    fills, keys, unassigned, skipped = [], [], [], 0
+    fills, keys, mine, unassigned, skipped = [], [], [], [], 0
     for i, row in enumerate(rows, start=2):
         if (row.get("account") or "").strip() != account:
             skipped += 1
@@ -166,13 +265,35 @@ def read_trades(path, desk=DESK, account=ACCOUNT):
         if by == desk:
             fills.append(_fill(i, row))
             keys.append(_key(row))
+            mine.append(row)
         elif by:
             skipped += 1                      # another desk's trade
         else:
             unassigned.append((i, row))
-    fills, labelled = _label_assignment_shares(fills)
+    missing = [c for c in TRUE_COLUMNS if rows and c not in rows[0]]
+    faults = []
+    if missing:
+        fills, labelled = _label_assignment_shares(fills)
+        dating = ("the Book's file has none of the %s columns, so trades are dated on the day Fidelity "
+                  "posted them and an assignment's share line is matched on its facts"
+                  % ", ".join(missing))
+    else:
+        fills, labelled, faults, unpaired = _label_from_pairs(fills, mine)
+        if unpaired:
+            spare = [f for i, f in enumerate(fills) if i in set(unpaired)]
+            relabelled, more = _label_assignment_shares(spare)
+            swap = dict(zip(unpaired, relabelled))
+            fills = [swap.get(i, f) for i, f in enumerate(fills)]
+            labelled = labelled + ["%s (matched on its facts, not paired by the Book)" % m for m in more]
+        dating = None
+    moved = [f for f in fills if f.dated_from_as_of]
     e = Export(path, FMT, fills, keys, skipped, False, False)
     e.labelled = labelled
+    e.pair_faults = faults
+    e.dating = dating
+    e.moved_days = ["%s %s %s: happened %s, Fidelity posted it %s"
+                    % (f.ticker, f.event.lower(), "%g" % f.strike if f.strike else "", f.as_of, f.run_date)
+                    for f in moved]
     e.downloaded = built_at(os.path.join(os.path.dirname(path), "stamp.json"))
     return e, unassigned
 
