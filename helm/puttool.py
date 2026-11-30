@@ -382,7 +382,8 @@ def _row(conn, ch, best, spot, b, db):
     sec, _ = S.sector_of(conn, t)
     n, binding, note = S.size("CSP", t, best["strike"] * 100.0, db=db, b=b)
     from helm import accountlimits as AL                        # s167: the smaller of HELM's and the account's
-    n, binding, note = AL.apply("CSP", best["strike"] * 100.0, (n, binding, note))
+    n, binding, note = AL.apply("CSP", best["strike"] * 100.0, (n, binding, note),      # s169c: per name
+                                ticker=t, strike=best["strike"], spot=spot)
     earn = ch["earn_line"]
     if earnings_in_trade(ch["upcoming"], best["expiration"]):
         earn += " -- inside the trade"
@@ -590,6 +591,7 @@ def decision_text(c):
         return "%d contract%s fit the limits%s" % (c["size_n"], "" if c["size_n"] == 1 else "s", pair)
     lab = {"sleeve_total": "sleeve full", "sleeve_name": "name over 20%",
            "sleeve_sector": "sector over 30%", "account": "over the account's limits",
+           "account_strike": "no size at this strike -- the crash loss is over the account's limit",   # s169c
            "account_stale": "account limits stale", "account_missing": "account limits not readable"
            }.get(c.get("size_binding"), "no room")
     return "would be declined: " + lab

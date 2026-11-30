@@ -7,7 +7,7 @@ future session builds; most sessions add nothing.*
 
 *First cut 2026-09-20, curated from the lessons list and the decisions scattered
 through `claude/HELM-worklist.md` (frozen). Russ reads it once before it is trusted.
-Last updated 2026-11-29 (s169: a sold put's exit advice is the three close lines, any two of three, the buy-back line at three times the premium; close or roll before assignment, no grade-based default · s167: no standing reminder to sell a call; the put and spread lists refuse stale prices; the smaller-of-two sizing, the spread cap and the stale limits file built; the put/spread selection redesign decided, not built; industry-standard terms · s168, the same afternoon: financial health on the put and spread lists is a warning, not a gate). Earlier entries of this line: `claude/HELM-standing-rules-history.md`, "The last-updated line". **Kept as a mirror on the Mac at
+Last updated 2026-11-30 (s169c: a sold put's crash count is per name and per strike, not a flat share of the cash · s169: a sold put's exit advice is the three close lines, any two of three, the buy-back line at three times the premium; close or roll before assignment, no grade-based default · s167: no standing reminder to sell a call; the put and spread lists refuse stale prices; the smaller-of-two sizing, the spread cap and the stale limits file built; the put/spread selection redesign decided, not built; industry-standard terms · s168, the same afternoon: financial health on the put and spread lists is a warning, not a gate). Earlier entries of this line: `claude/HELM-standing-rules-history.md`, "The last-updated line". **Kept as a mirror on the Mac at
 `~/Projects/helm/_records/HELM-standing-rules.md` — edit that copy, publish with
 `project_write local_path`.***
 
@@ -106,6 +106,30 @@ Reference entry and its "?" in the same change. The board's one closing price is
 changes is decided separately, and the Book is told before its file changes.*
 
 ## Settled decisions
+
+### Built 2026-11-30 (s169c) -- a sold put's crash count is per name
+
+- **The account's crash test on a sold put is worked out from the name's own crash figure and from where the put was
+  sold (Russ, 2026-11-30; installed the same morning).** Per share: the strike less the price after the name's own
+  crash, never below zero; times 100 times contracts; **the premium taken in is NOT subtracted**. The figure is the
+  Book's `prices/figures.csv` column `crash_figure_pct`, read fresh at every run; the price is HELM's own, so HELM's
+  figure and the account line's differ by the day's move and the account line is the record. A name with no figure
+  falls back to the account's flat share (`sold_put_crash_share_of_cash`), which is what that number now means.
+  `helm/accountlimits.py` `put_crash_share`; the flat 30% is gone from the put path.
+- **The Book publishes that rule as WORDS, so HELM implements the arithmetic and checks that the arithmetic clause
+  still appears in the Book's text** -- added explanation is not a change, a changed formula is, and then the put
+  line says so instead of sizing to a rule the account has dropped. Found on install: the Book's field carries the
+  arithmetic plus two sentences of explanation, and an exact-sentence check would have warned on every line.
+- **A strike whose single contract breaks the crash limit reports the STRIKE, not the name** (binding
+  `account_strike`, "no size at this strike" on the list and on Today). The same name further out can fit. Choosing
+  the strike with the limit in view belongs to the put and spread list redesign and is **not built**.
+- **What it changes, measured through the installed code over all 271 recorded put candidates: two.** Both Vertiv,
+  two contracts to one. The room under the account's ceiling binds on 266 of 271; the crash test on five. **The
+  account's ceiling room, not the crash rate, is what limits this desk** -- do not describe this change as having
+  freed or tightened the book.
+- **The ordinary rate is still one figure for every name.** The Book's calm/middle/wild split, from the
+  fall-frequency columns rather than the worst month (Russ, 2026-11-30), is decided and not published; nothing for
+  HELM to do until it is.
 
 ### Built 2026-11-29 (s169) -- exit advice on puts
 
@@ -487,6 +511,12 @@ lean" on the two sizing choices below. Where a line further down this file says 
 
 ## Before building
 
+- **Measure on the record, not on an example you construct.** 2026-11-30: four rounds of impact arithmetic were
+  done on an invented strike "5% below the market" while 271 strikes the desk had actually proposed sat in
+  `put_candidates`. Every round shrank the estimate; the real strikes (median 6% out, and 9% on the volatile names)
+  reduced it to two rows. The desk records every run for exactly this reason -- an impact claim comes from those
+  tables or it is not a claim. **State an impact's falsifier with it** ("this reverses if the real strikes are
+  further out than X"), so one check settles it instead of four.
 - **Re-measure the item first, and expect it to change what you build.** It has
   changed the build seventeen sessions running — on 09-27 a 9-year price test withdrew
   the session's own proposed long-call screen before anything was built; on 09-30 the

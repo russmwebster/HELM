@@ -1,0 +1,49 @@
+s169c (2026-11-30) -- a sold put's crash count is worked out per name and per strike, not at a flat
+30% of the cash. NOT INSTALLED at the time of writing. Patch: _s169c/patch_crash_s169c.py (dry run by
+default; refuses a tree that already carries the change -- all four files are checked).
+
+== what changes
+helm/accountlimits.py  the per-name crash share (put_crash_share), the Book's figures read fresh and
+                       cached on the file's timestamp (crash_figure), cash_cap takes the share, apply
+                       takes the name/strike/price. The Book publishes its rule as WORDS, so HELM
+                       implements the arithmetic and keeps the sentence it was built against: if the
+                       Book rewrites it, the line says so instead of carrying on silently.
+helm/puttool.py        one call passes the name, the strike and the price it already has
+helm/boardview.py      the rule version, for the reference page
+reference.html         the entry for it, including why a high-figure name can fit no size at one
+                       strike and one contract further out
+
+== tests, on a copy, 2026-11-30
+self-test .............. 45 checks ok, 13 of them new: the figure read per name and case-blind, a
+                         missing name, a floor name's arithmetic, a 52% name charged more than the flat
+                         share, a strike below the crashed price (nothing to lose, the crash tests stop
+                         binding), the premium not in the arithmetic, the Vertiv case, a single contract
+                         breaking the crash limit saying it is the STRIKE not the name, the same name
+                         further out fitting one, and the Book rewriting its rule being noticed.
+                         3 failures -- IDENTICAL on the unpatched control: this VM has no trading
+                         calendar package, so the stale-download session counting cannot run. Untouched
+                         by this change (it runs after the stale handling) but UNVERIFIED here.
+perturbations .......... five, each fails the suite, control holds: the per-name share never used; the
+                         share taken over the price instead of the strike; the loss allowed to go
+                         negative; a rewritten rule unnoticed; a refused strike not saying so.
+real data .............. through the patched code, over all 271 recorded put candidates: 2 change.
+                         Both Vertiv, 2 contracts -> 1. The room under the ceiling binds 266 of 271;
+                         the crash limit binds 5. (I predicted 4 from my own arithmetic; 2 is right --
+                         on two of those rows HELM's own size was already 1, so the account's cap made
+                         no visible difference.)
+the board .............. only the new reference entry changes. Today, Book, Positions, Outcomes and
+                         every card byte-identical against the same database on the same day.
+
+== note for whoever runs this in the VM
+The Book's folder is mounted elsewhere in the VM, so the paths need the overrides:
+  HELM_ACCOUNT_LIMITS=$HOME/mnt/for-desks/account-limits.json
+  HELM_CRASH_FIGURES=$HOME/mnt/for-desks/prices/figures.csv
+On the Mac both resolve natively and no override is needed.
+
+== checksums as tested
+e60a6cf82e04f1859da886eaf8010503bc90359cd68b83b00ca3b0622f648da6  helm/accountlimits.py
+ac0cf3ac36d134e21c471bafe86b9837170eb8e1262573d54f05ed87d3bddd49  helm/puttool.py
+c565d395c9d7ff07bd0771c56e94c682b970672c81983acbdde28397f05f7101  helm/boardview.py
+3cd0fa68fe835e04566f151eb5cd837bc39423c71b7add498fe0e12b8690c168  templates/reference.html
+35a59d0dc165ce58827e79166191fe0c24df91fe4b79f91f66c1d1fd6beb6eb4  patch_crash_s169c.py
+c3f966e66bb6c1dd43f8cb392870f7125bb04124200f271cc210c642ecf584b6  impact_s169c.py

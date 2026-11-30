@@ -1,0 +1,42 @@
+s169b (2026-11-30) -- step 2 of the build order, part one: the reader for the Book of Books' published
+trades file. NOT INSTALLED. bookfills.py is a candidate module; nothing in HELM imports it yet.
+
+== what is here
+bookfills.py ......... the new reader: the Book's trades.csv -> the same Export/Fill shape
+                       helm/brokerfills.py produces, so helm/fillimport.py books it unchanged.
+                       HELM rows only; an unassigned row is reported, never booked.
+readers.py ........... reader against reader: every field, on every trade both sources carry.
+dryrun.py ............ what the plan would propose, against a database copy (plans, never applies).
+detail.py ............ the same, showing every item that is not a plain already-booked match.
+
+== tests, 2026-11-30, on a VACUUM INTO copy of the live book
+reader against reader . 59 trades carried by both the Book's file and the Fidelity downloads:
+                        EVERY field matches -- event, option type, strike, expiry, leg direction,
+                        open/close, quantity, price, commission, fees.
+the Book is a superset . 127 HELM rows 09-02 -> 11-25 against HELM's 90 distinct imported fills;
+                        the extra rows are September and October trades in the retired strategies,
+                        booked by hand before the import became the only path.
+position ids ........... the Book already tags its rows with HELM's own position ids: 34 of the 35
+                        it names exist in HELM's positions table (the 35th is its own share-lot id).
+a clean switch ......... with the cutoff at the switch date the plan proposes NOTHING, so the switch
+                        cannot re-book history: 0 items at a cutoff of 2026-11-26.
+one defect found and fixed: Fidelity labels the share leg of an assignment YOU BOUGHT ASSIGNED PUTS,
+                        and the booker finds the share row by that text. The Book's file does not
+                        label it, so the reader now derives the label from the facts the booker
+                        itself checks -- same day, same ticker, price = the strike, 100 x contracts,
+                        shares in for a put and out for a call. Verified on the GOOGL assignment.
+
+== what the forward dry-run week still has to settle
+- a replay of history is not a fair test: the booker matches against legs that are open NOW, so
+  replaying six weeks against a book that has moved on misfires by construction (it reported the
+  GOOGL assignment and the PFE add-on for that reason, not from a mapping fault).
+- the Book's file keeps same-contract sales separate where HELM merges a later sale into the open
+  position (PFE, 10 + 10 contracts). Forward, that is the add-on path; it needs a real trade to prove.
+- an assignment is dated a day later in the Book's file than HELM books it (GOOGL: 11-06 against
+  11-05). One of the two has to win; it moves the day the sleeve changes.
+
+== checksums
+346b033f315016c5197fbf297d5f3de1d86976661e6b79c4a43bad03ba82f7f2  bookfills.py
+82582a7fe20ee781c534e64bc70094019347d7b9357a38631e6a6a4f7f932958  readers.py
+6dcbf2b903fb56d18904d7a96493c734ab55987fe835d743505000e036e96510  dryrun.py
+668a5568b11c890c27f158acd01cbf6f4faef317771c5c72e7685420204711ed  detail.py

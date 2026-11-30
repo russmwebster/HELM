@@ -112,6 +112,7 @@ def reference_constants():
     """s156 (step 7): the numbers the reference page quotes, read from the engine's own constants so the page
     cannot drift from the rules. Pure (imports only)."""
     from helm import advice as A, bookview as BV, calltool as C, pmcctool as PM, puttool as P, recovery as RC
+    from helm import accountlimits as AL
     from helm import opportunity as OP, sleeve as SL
     pct = lambda x: "%g%%" % (x * 100)
     return {
@@ -119,6 +120,7 @@ def reference_constants():
         "long_review": A.PMCC_LONG_REVIEW_DTE, "loss_limit": pct(A.LOSS_LIMIT_FRAC), "itm_days": A.SHORT_EXPIRY_SOON_DAYS,
         "near": pct(A.NEAR_FRAC), "passing": ", ".join(A.PASSING), "stale_days": A.STALE_DAYS,
         "premium_x": "%g×" % A.PREMIUM_CLOSE_X, "close_lines": A.CLOSE_LINES,      # s169 (s164's line)
+        "put_crash_version": AL.RULE_VERSION,      # s169c: a sold put's crash count, per name
         "name_pct": pct(SL.NAME_PCT), "sector_pct": pct(SL.SECTOR_PCT), "sleeve_base": "${:,.0f}".format(SL.SLEEVE_BASE),
         "sleeve_start": SL.SLEEVE_START, "same_company": " + ".join(SL.SAME_COMPANY[0]) if SL.SAME_COMPANY else "",
         "theta_lo": "%g%%" % (BV.THETA_LO * 100), "theta_hi": "%g%%" % (BV.THETA_HI * 100), "delta_frac": pct(BV.DELTA_FRAC),

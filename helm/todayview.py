@@ -20,7 +20,8 @@ SHORT_LABEL = {"tested": "tested", "time_21": "21-day", "take_profit": "50%", "l
 LIMIT_KEYS = ("name_limit", "sector_limit", "book_delta")
 BINDING = {"sleeve_total": "sleeve full", "sleeve_name": "name over", "sleeve_sector": "sector over",
            "account": "account over", "account_stale": "account limits stale",
-           "account_missing": "account limits unread"}      # s167
+           "account_missing": "account limits unread",
+           "account_strike": "no size at this strike"}      # s167; s169c added the strike
 
 
 # ---------------------------------------------------------------- pure helpers
