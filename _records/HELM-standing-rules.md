@@ -7,7 +7,7 @@ future session builds; most sessions add nothing.*
 
 *First cut 2026-09-20, curated from the lessons list and the decisions scattered
 through `claude/HELM-worklist.md` (frozen). Russ reads it once before it is trusted.
-Last updated 2026-11-30 (s171: the Book owns how a name is sorted and HELM owns the list; the condition of the price is shown, never a gate; one reader of the morning volatility reading, the Book, on a date Russ sets · s170: a trade is dated the day it happened, not the day Fidelity posted it; the switch to the Book's trades file has a plan and a target date · s169c: a sold put's crash count is per name and per strike, not a flat share of the cash · s169: a sold put's exit advice is the three close lines, any two of three, the buy-back line at three times the premium; close or roll before assignment, no grade-based default · s167: no standing reminder to sell a call; the put and spread lists refuse stale prices; the smaller-of-two sizing, the spread cap and the stale limits file built; the put/spread selection redesign decided, not built; industry-standard terms · s168, the same afternoon: financial health on the put and spread lists is a warning, not a gate). Earlier entries of this line: `claude/HELM-standing-rules-history.md`, "The last-updated line". **Kept as a mirror on the Mac at
+Last updated 2026-11-30 (s171: the oldest settled decisions moved word for word to the history file so this file can be published · the Book owns how a name is sorted and HELM owns the list; the condition of the price is shown, never a gate; one reader of the morning volatility reading, the Book, on a date Russ sets · s170: a trade is dated the day it happened, not the day Fidelity posted it; the switch to the Book's trades file has a plan and a target date. Earlier entries of this line: `claude/HELM-standing-rules-history.md`, "The last-updated line". **Kept as a mirror on the Mac at
 `~/Projects/helm/_records/HELM-standing-rules.md` — edit that copy, publish with
 `project_write local_path`.***
 
@@ -230,37 +230,7 @@ changes is decided separately, and the Book is told before its file changes.*
   profit and equity at least 5% of assets. The spec and the evidence: the design doc, "Financial health, as amended".
 - **Use industry-standard terms on HELM's lists and in what is written for Russ (Russ, 2026-11-28),** and say when a term is HELM's own.
 
-### Russ's confirmations, evening of 2026-11-27 (s166) — decided here; the sizing lines built s167, the rest not built; until each is built HELM's tools behave as before
-
-*Russ, in HELM's project, 17:38: "Confirmed, all seven" (the list the Book set out in `from-book/read/2026-11-27-1738-…`), and 17:46 "go your
-lean" on the two sizing choices below. Where a line further down this file says otherwise, this block wins.*
-
-- **The account's size is shown beside HELM's own on the put and spread lists, and HELM's suggested size is the smaller of the two**
-  (shown: confirmed 17:38; the smaller: 17:46, on the session's lean — the account has about $34,600 of room against HELM's $259,800, so
-  suggesting HELM's figure would suggest a size Russ has ruled out; it matches the spread cap). The account's figures are read fresh from
-  `for-desks/account-limits.json`; how a put counts is in that file (`how_each_trade_counts`, `rates`) — check the arithmetic with the
-  Book at the build. The put rate is due to be split by how wild the name is, so suggested put sizes will move when the Book does it.
-- **A stale limits file (Russ, 17:46, on the session's lean):** `stale` empty → size as normal; `stale` not empty but the download is from
-  the trading day before the last close → size, with the Book's sentence shown as a warning; older → no size suggested, the sentence
-  shown. (The cap is 2.5% of the book, so a day moves it about $150; it goes stale fastest in a selloff, when the old figure is too
-  generous.)
-- **Assignment: HELM stops leaning to "take the shares" and advises closing or rolling before assignment; shares are taken only as a
-  declared decision to buy.** Supersedes "assignment accepted by default while the name grades A–C". Whether covered calls on assigned
-  shares stay with HELM is NOT decided — it is overtaken by Russ's "stock by one desk, options by the other" thought
-  (`from-book/read/2026-11-27-1708-…`, seven questions, unanswered).
-- **The two-of-three close line is shown on every open put and is HELM's advice on a put:** close when any two of three hold — the
-  stock through the strike, the buy-back at twice the premium, the stock below break-even. Supersedes "no stop on puts" as advice (Russ
-  still places every trade). **The proper replay (fills, each trigger alone) is run alongside as the re-check; the build does not wait
-  on it.** The first-pass replay was mixed (s166: fired on 28 of 87, better 13, worse 15; −$21,192 → −$12,215, nearly all before
-  mid-August; November's three puts about $1,750 worse) — Russ was told before and after he confirmed. The Book is told before
-  `advice.json` changes.
-- **Every close is labelled plan or discretion at booking, with the target and the "could lose" set at the open; a Friday list.**
-- **HELM may read the Book's `~/Projects/book_of_books/for-desks/` folder, read-only** — the trades file, `account-limits.json` and the
-  rest. HELM writes nothing there; everywhere else in the Book's folders the mailbox rule stands. (First read 17:40: `account-limits.json`
-  `limits.one_trade_crash` 15163.98, `managed_book` 606559.23, `stale` not empty; `trades.csv` 522 rows; `stamp.json`.) The Book sends a
-  note before any field is renamed, removed or moved.
-- **The new reader (from the Book's `trades.csv`) is built in a copy; the test results come back to Russ before anything is installed.
-  The switch date is set after a week of side-by-side dry runs.** Until the switch `helm fills` reads the website downloads as now.
+*s171 (2026-11-30): "Russ's confirmations, evening of 2026-11-27 (s166)" moved word for word to `claude/HELM-standing-rules-history.md` ("Moved 2026-11-30"). Its lines are built or restated above (sizing s167, exit advice and assignment s169, the reader and reading `for-desks/` s170); still decided and NOT built from it: every close labelled plan or discretion at booking, and the Friday list. Where a line below says "Russ's confirmations", look there.*
 
 ### The account's rules and the Book as reader of Fidelity (Russ, 2026-11-27, s166)
 
@@ -273,10 +243,6 @@ lean" on the two sizing choices below. Where a line further down this file says 
   HELM; **a trade the journal has not yet assigned is not booked and is shown at the top of HELM's day as "not yet assigned"** until
   Russ marks it in the Book. Until the switch HELM's own rule stands: every option trade in the Rollover IRA is HELM's unless Russ
   marked it otherwise (`helm fills --not-helm`).
-- *(Evening of 11-27: the two-of-three line, the assignment rule, the labels and the account's size were adopted — the block above; this line's second sentence no longer holds.)* **No test for "assignment looms" (Russ, 2026-11-27):** HELM builds none; the two-of-three close line speaks first. This settles the
-  assignment test only — **the account's two-of-three close line, its size limits, its assignment rule and its plan-or-discretion
-  labels are not HELM's rules until Russ says so here;** "no stop on puts" and "assignment accepted by default while the name grades
-  A–C" still stand.
 - **The account's limits and rates are the Book's: read them fresh, never copy a rate into HELM** (the put rate is due to be split by
   how wild the name is). A put spread is tested on the account's crash limit alone, not its 1% ordinary limit (the Book, 2026-11-27).
 - **`helm fills` books shares leaving HELM only through an assigned covered call; a plain sale of HELM-held shares is read and left
@@ -475,87 +441,15 @@ lean" on the two sizing choices below. Where a line further down this file says 
 
 ### Earlier settled decisions (in force unless marked superseded)
 
-- **HELM is one track. HELM PG as a product to sell is archived; `helm-pg` is HELM's
-  web board.** It holds no model (every threshold, gate and verdict is imported or read
-  from the engine) and **changes anything only by calling HELM's own commands, never by
-  writing the database.** Product-only work (licensing, installer, setup flow, pinned
-  manifest, production server, data-provider layer) is dropped. *(Russ, 2026-10-10.)*
-  **Archived, history only — never orient from them:** `claude/HELM-product-vision-and-status.md`,
-  `HELM-product-development-plan.md`, `HELM-PG-wiring-pickup.md`, `HELM-trial-free-data.md`,
-  `HELM-PG-where-the-product-stands.md`. Their status blocks describe July–August.
-- **Diagonals stay in the model, as a rented long** — *for the three run-off real
-  diagonals only (EQT, IBM, JPM; longs 12/18). New diagonal-family trades are PMCCs under
-  the revision's rules (2026-10-24).* The long call is the asset; a
-  short is sold against it, harvested, and the long waits as a plain long until the
-  next short. *(Russ, 2026-09-21. Spec: W180.)* **A diagonal with no live short leg is
-  a long call, and the long-call rules govern it.**
-- **A LONG-ONLY diagonal's v3 percentages are the long's OWN move over its ORIGINAL
-  debit, with no rent in them.** *(Russ, 2026-09-23.)* Rent would widen the stop with
-  every harvest, which is a cap in reverse. Built into `exit_flags` (W180 step 5).
-- **A leg added to an open position — a re-sold short — is live on its booking day only
-  from its booking time; legs booked with the position are live all day.** *(Russ,
-  2026-09-30 — W204, fixed in the rule, not in the chart.)* Day granularity had given
-  re-sold shorts the long's mark on that morning's checks. The position's opening day is
-  its legs' earliest `open_date`; `legs.created_at` is local time.
-- **A one-sided quote is a market.** IBKR's `bid = −1` with a live ask reads as bid
-  0.00, stored as 0.00 not NULL, and the leg marks at the midpoint of 0.00 × ask.
-  No bid AND no ask marks nothing. *(W179, 2026-09-21.)*
+*s171 (2026-11-30): the rest of this block moved word for word to `claude/HELM-standing-rules-history.md` ("Moved 2026-11-30") and is STILL IN FORCE unless marked there: HELM is one track · every diagonal line (none is open) · a one-sided quote is a market · the 21-day deadline as insurance · CSPs 50% target with the record of the no-stop evidence and the 10% spread refusal · tilt to premium selling · fills are what you typed · a control belongs on a surface that shows what it acts on. Search it before building on any of these.*
+
 - **Gate on facts, display judgments.** The stored IV-rank ceiling stays a warning,
   not a gate. *(Russ, s92.)*
-- **The 21-DTE deadline stays for CSPs and condors — as insurance, not edge.** The
-  n≥120 re-run (W16, 2026-09-26) found 28 DTE loses on new trades and cuts no big
-  losses there; the historic tail came from oversized trades, which sizing now handles.
-  *(Russ, 2026-09-26; supersedes s107's "stays until the re-run".)*
-- **CSPs: 50% profit target; no stop-loss, strike-breach or give-back exit.** *(2026-11-27 evening: the account's two-of-three close line becomes HELM's advice on a put — the top of Settled decisions; what follows stays as the record of the evidence.)* Every
-  such rule, replayed on the marks, made more trades worse than better in both the old
-  and new samples. *(Russ, 2026-09-26.)* **Re-run 2026-11-22 with real and paper apart (`claude/HELM-CSP-deep-dive-2026-09-26.md`, top):
-  paper still agrees; real puts since 09-26 do not — a buy-back once the loss equalled the premium would have saved
-  about $5,500 on 20 trades, mostly four losers closed by hand after the premium had doubled (a lead, not a finding).
-  Russ, 2026-11-22: still no stop on puts until he decides one; instead a display-only heads-up — an open put whose
-  buy-back (the stored mid) reaches twice the premium taken in shows amber on Today and its card
-  (`advice.premium_row`, `PREMIUM_HEADSUP_X`); it is in no verb map, changes no advice and moves nothing into
-  Decisions.** **A CSP whose bid-ask spread is ≥ 10% of mid at
-  entry** (the chain row's `spread_pct`, which is what `entry_snapshots.bid_ask_spread_pct`
-  stores; 10.0% counts) **is refused on paper** — the top pick only, never swapped for a
-  lower-ranked contract, logged to `paper_refusals` as rule W189 — **and declined on
-  real** like W160 (Enter records nothing; a typed count overrides, recorded "RULE
-  OVERRIDE (W189)"). *(W189, built 2026-09-27; decline-with-override follows the W195
-  pattern Russ approved.)*
-- **Tilt capital toward premium selling**, where the book has shown an edge. *(Russ,
-  2026-09-27.)*
-- **A diagonal shows BOTH legs' DTE.** *(Since W180 step 5, 2026-09-23: a diagonal's
-  flags read the legs themselves — the short in SHORT ON, the long in LONG ONLY.)*
-- **A diagonal card draws what the diagonal rule reads.** The W88 slice 5 panels take
-  their readings from `exit_flags._legs`/`_diag_rows`/`_live_at`, never a second copy;
-  a short with zero readings is a labelled grey band, never a guessed line. *(Russ,
-  2026-09-30.)*
 - **`market_context` is records only.** Nothing reads it and nothing is to be wired
   to it. *(Russ, 2026-09-19.)* *(W195's S&P gate reads ^GSPC itself at scan time —
   `market_context.spx_vs_200_now` — and does not read the `market_context` table.)*
-- **Fills are what you typed.** Marks are at the midpoint and a long exits at the bid,
-  so targets and the paper record are somewhat optimistic. *(s115.)*
 - **A `.bak` lives until its change is committed AND its first unattended run is
   clean; then it goes. Keep the newest three database backups.** *(s120.)*
-- **A breached diagonal may be closed WHOLE rather than re-sold.** *(Russ, 2026-09-23,
-  on TSLA.)*
-- **A control belongs on a surface that shows what the control acts on.** *(Russ +
-  session, 2026-09-23.)*
-- **Net rent banked = every short sale's credit minus every buy-back's cost, losing
-  buy-backs included; a diagonal's effective cost = what the long cost − net rent banked.**
-  Display only (the long's own rules keep its original price). *(Russ, 2026-10-01.)*
-- **A diagonal's whole-trade stop is the LOSS LIMIT: the whole trade's dollar P&L at or
-  below −half of what the long cost, in BOTH states.** It watches the money; the long's own
-  rules (−50% stop, 20-point give-back, 21/7 days) watch the long against its original
-  price. Replaced `pnl_pct ≤ −50` of the opening net debit, which mixed bases once a short
-  was re-sold (AA "−72%" of $3,325 while $3,100 was in it). *(Russ, 2026-10-01; switch day:
-  no new real flag.)*
-- **The diagonal card is organised around the trader's questions, in dollars:** where I
-  stand · what is asking for a decision · my moves · every dollar in and out · what the
-  trade is · detail. Percentages only where a rule is defined in them, always with dollars
-  beside. *(Russ, 2026-10-01, from three mockups; built in `thesis_diag.html`.)*
-- **"Holding the long to keep renting it out" and "Holding for recovery" are legitimate
-  reasons to keep a diagonal loss flag** — the card shows the test for each (rent vs decay;
-  break-even against the expected move). *(Russ, 2026-10-01.)*
 
 ## Before building
 
@@ -631,10 +525,6 @@ lean" on the two sizing choices below. Where a line further down this file says 
   `0.05` directly rather than reading `risk_pct_per_trade`. One shared `helm/risk_cap.py`
   replaced all of them.**
 - **A leg's P&L is not the position's.** *(W180 replay, 2026-09-21.)*
-- **A long call's result is the stock's direction** (17/21 won when the stock rose,
-  0/36 when it fell). **Test a stock-picking rule on years of stock prices, not on a
-  few dozen option trades from one summer** — the summer's pattern (buying after a
-  spike) did not hold over nine years. *(s122, 2026-09-27.)*
 - **Check a proposal against trader practice as well as the literature.** The
   academic pass said "avoid strength"; traders and the 52-week-high research said
   "strength is fine, chasing a spike is not" — the distinction the first draft missed.
@@ -687,10 +577,6 @@ lean" on the two sizing choices below. Where a line further down this file says 
 - **Test a cap at the edges, not only in the middle.** The s123 self-test passed
   20/20, but no case asked what happens when ONE contract already exceeds the cap on a
   non-CSP strategy — the one case the decision was about. *(2026-09-27, W201.)*
-- **A new real-book flag changes every older harness that books a real trade.** W195's
-  sleeve flag (the live real sleeve is over 5%) turned every real long call in
-  `verify_w201.py` into a W194 decline; that harness now switches the W195 flags off and
-  says so. *(2026-09-27.)*
 - **A harness that runs `helm snapshot` must switch off `exit_alert`** — on the Mac it
   raises a real macOS notification (osascript). *(2026-09-27, `verify_w198.py`.)*
 - **A refactor that replaces a line RANGE must diff the module's defined names,
@@ -779,20 +665,11 @@ lean" on the two sizing choices below. Where a line further down this file says 
 - **Save the script, or the re-run becomes a re-derivation.** Any study meant to be
   repeated needs a frozen `--selftest`, not a memory. *(s122 scripts are saved but not
   yet frozen with a self-test; `helm/risk_cap.py` ships with one from day one — s123.)*
-- **`helm settle` prints every proposal and applies the batch on one `y/N`.** **`--date=D`
-  settles legs that expired BEFORE D**, so one run dated the day after the latest expiry
-  covers every earlier one; an expiry on D itself is not included. *(s135: the handover's
-  "10-16, then 10-23" was two runs where one dated 10-24 was needed.)*
 - **IB Gateway refuses a second connection on a client number already in use** (it does not drop the
   first). **A HELM process that calls `helm.ibkr.get_ib()` keeps client 11 open until it disconnects**, so
   any later `check_connection()` in the same process is refused and reads as "IBKR not connected" — release
   it (`disconnect_ib()`) first. The scheduled snapshot runs on its own numbers 31–33 (`use_snapshot_ids()`);
   every other command uses 11–15, 17, 21, 99. A new number is agreed with the Book first. *(s141, 2026-10-31.)*
-- **Bridge rules:** `python3`, `git`, `helm` only · 45s timeout · responses truncate
-  near 1,000 chars · **send plain readable `python3 -c`, and have the page JS return
-  only `j.output`** · reading repo SOURCE is refused · a failed `open(path,'wb')` has
-  already truncated the target · absolute paths only. *(s122: running a
-  session-written script through the bridge was refused; ask Russ to run it.)*
 - **Market data from here:** Yahoo is blocked from the cloud container and the device
   VM; IBKR's daily bars go back at least a year (s145: NVDA 10-20-2025 → 10-30-2026 on a
   one-year request; the old "at most 120 days" was wrong for daily bars) — enough for a 200-day average. **Longer
