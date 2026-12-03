@@ -1,0 +1,23 @@
+HELM -- side-by-side dry run, 2026-12-03 11:30
+the book: /sessions/rcw-01tujryrqxdzg1fpvydy9ntk/mnt/helm/data/helm.db (read-only; compared on a copy)
+the Book's file: /sessions/rcw-01tujryrqxdzg1fpvydy9ntk/mnt/for-desks/trades.csv
+downloads: /sessions/rcw-01tujryrqxdzg1fpvydy9ntk/mnt/Downloads
+differences counted from 2026-11-30; before that both sides replay the same history
+
+the Book's file: 138 rows for this desk, 344 not yet assigned to a desk, built 2026-12-03T05:37
+  dated the day it happened: LRCX share : happened 2026-08-19, Fidelity posted it 2026-08-20
+  dated the day it happened: LRCX assigned 360: happened 2026-08-19, Fidelity posted it 2026-08-20
+  dated the day it happened: LRCX share : happened 2026-08-21, Fidelity posted it 2026-08-24
+  dated the day it happened: LRCX exercised 350: happened 2026-08-21, Fidelity posted it 2026-08-24
+  dated the day it happened: GOOGL share : happened 2026-11-05, Fidelity posted it 2026-11-06
+  dated the day it happened: GOOGL assigned 335: happened 2026-11-05, Fidelity posted it 2026-11-06
+the downloads: 1 file(s), 83 rows
+
+from 2026-11-30 on -- the part that matters:
+   the downloads would book 1 item(s); the Book's file 1
+   they agree on 1
+before 2026-11-30 (replay, nothing applied): downloads 0, the Book's file 55
+
+AGREED -- the two ways in would book the same thing from 2026-11-30 on.
+   undated, downloads: [REPORT] 2026-11-24 -PFE261218P28: part of this group was imported before -- not booked again; check by hand
+   undated, the Book's file: [REPORT] 2026-11-10 PFE 2026-12-18 PUT 28 x10 short opened -- HELM has 20 contracts opened that day, Fidelity 10; not booked again, check by hand

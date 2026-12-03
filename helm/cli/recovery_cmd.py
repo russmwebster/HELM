@@ -24,15 +24,10 @@ from datetime import date, datetime
 from rich.console import Console
 
 console = Console()
-WINDOWS = (("10:00", "10:35"), ("12:30", "13:05"), ("15:15", "15:50"))   # as helm puts
-
-
 def _in_window(now=None):
-    hm = (now or datetime.now()).strftime("%H:%M")
-    for a, b in WINDOWS:
-        if a <= hm < b:
-            return "%s-%s" % (a, b)
-    return None
+    """s173: unlock when the reading is in -- one rule, helm puts' own (this was a second copy of its windows)."""
+    from helm.cli.puts_cmd import _in_window as _shared
+    return _shared(now)
 
 
 def _open_puts(conn, tickers=None):

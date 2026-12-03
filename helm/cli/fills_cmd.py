@@ -6,6 +6,10 @@
     helm fills --apply --yes        no prompt (the board, later)
     helm fills --reason ID=NAME     the exit reason for one position close (repeatable)
     helm fills --history            also list every pre-10/24 difference (report only)
+    helm fills --book               s173: book from the Book of Books' published trades file -- THE DEFAULT from
+                                    2026-12-03 (trades the Book's journal gives to HELM, from BOOK_FROM on)
+    helm fills --download           a website download instead (refused once anything is booked from the Book)
+    helm fills --book --from DATE   the same, from another day (refused if a download already booked that day)
     helm fills --not-helm TICKER    list that ticker's rows the import leaves unbooked (trades outside HELM);
                                     with --apply, record them as not HELM's so the import skips them from then
                                     on (s157). Nothing else is written. Comma-separated or repeatable.
@@ -38,6 +42,28 @@ console = Console()
 
 def _downloads():
     return os.path.expanduser(os.environ.get("HELM_DOWNLOADS", "~/Downloads"))
+
+
+# s173: the Book of Books is the only reader of Russ's Fidelity files (Russ, 2026-11-27); it publishes the trades
+# for the desks. HELM books from that file by default (Russ, 2026-12-03 06:41: "I want HELM to read fidelity downloads
+# via The Book"); `--download` or `--file` reads a website download, refused once anything is booked from the Book.
+DEFAULT_SOURCE = "book"
+BOOK_FROM = "2026-12-03"     # the last website download imported (12-03 06:31) holds every trade to 12-02, none on 12-03
+BOOK_FMT = "BOOK_TRADES"     # broker_fills.source for a row booked from the Book's file
+MONEY_MARKET = ("SPAXX", "FDRXX", "FZFXX", "SPRXX", "FCASH", "CORE")
+
+
+def _book_trades():
+    return os.path.expanduser(os.environ.get("HELM_BOOK_TRADES", "~/Projects/book_of_books/for-desks/trades.csv"))
+
+
+def _last_day(conn, book):
+    """The latest trade day booked from the Book's file (book=True) or from a website download (book=False).
+    The two sources key a row differently on purpose, so the same trade read from both would be booked twice."""
+    if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='broker_fills'").fetchone():
+        return None
+    return conn.execute("SELECT MAX(as_of) FROM broker_fills WHERE source %s ?" % ("=" if book else "<>"),
+                        (BOOK_FMT,)).fetchone()[0]
 
 
 def _pick(path):
@@ -82,6 +108,7 @@ def run():
 
     path, apply_, yes, history, reasons = None, False, False, False, {}
     not_helm = []
+    source, start = DEFAULT_SOURCE, BOOK_FROM      # s173: the Book's file
     i = 0
     while i < len(args):
         a = args[i]
@@ -93,6 +120,17 @@ def run():
             yes = True
         elif a == "--history":
             history = True
+        elif a == "--book":                        # s173: the Book's file
+            source = "book"
+        elif a == "--download":
+            source = "download"
+        elif a == "--from" and i + 1 < len(args):
+            start = args[i + 1]; i += 1
+            try:
+                datetime.strptime(start, "%Y-%m-%d")
+            except ValueError:
+                console.print("[red]--from %s: a date, YYYY-MM-DD[/red]" % start)
+                return 1
         elif a == "--not-helm" and i + 1 < len(args):
             not_helm += [t.strip().upper() for t in args[i + 1].split(",") if t.strip()]; i += 1
         elif a == "--reason" and i + 1 < len(args):
@@ -106,6 +144,9 @@ def run():
             console.print("[red]unknown argument %s[/red] (helm fills --help)" % a)
             return 1
         i += 1
+
+    if source == "book" and not path:              # s173: the Book's file (--file always means a download)
+        return _run_book(apply_, yes, history, reasons, start, not_helm)
 
     path, others = _pick(path)  # s136b: every printed file name goes through mask_name
     if not path or not os.path.exists(path):
@@ -135,6 +176,12 @@ def run():
             return 1
         if exp.other_account:
             console.print("[red]This download is for an account that isn't the Rollover IRA -- nothing read.[/red]")
+            return 1
+        booked = _last_day(conn, True)           # s173: never book a trade twice from the two sources
+        if booked:
+            console.print("[red]HELM has booked from the Book of Books' trades file (to %s), so a website download "
+                          "would book those trades a second time -- nothing read.[/red] To go back to downloads, "
+                          "restore the database from the backup taken before the first Book import." % booked)
             return 1
         if learned and have is None:
             console.print("[dim]Rollover IRA identified from %s; HELM will keep a fingerprint of its number, "
@@ -175,6 +222,11 @@ def run():
     for n in p.notes:
         console.print("[dim]%s[/dim]" % n)
 
+    return _show_and_write(p, FI, DB_PATH, apply_, yes, history, ira, FI.CUTOFF)
+
+
+def _show_and_write(p, FI, DB_PATH, apply_, yes, history, ira, cutoff):
+    """The plan's sections, then the write -- one copy for both sources (s173: moved out of run, unchanged)."""
     sections = (("POSITION_CLOSE", "To book -- positions closed"),
                 ("PARTIAL_CLOSE", "To book -- part of a position closed (the closed part becomes its own position)"),
                 ("LEG_CLOSE", "To book -- legs closed"),
@@ -195,7 +247,7 @@ def run():
                 console.print("  " + it.text + (("   [dim]%s[/dim]" % it.position_id) if kind in ("POSITION_CLOSE", "PARTIAL_CLOSE") else ""))
     if p.history:
         console.print("\n[bold]Before %s[/bold] -- %d difference(s) between HELM and Fidelity; report only, "
-                      "closed positions are not corrected%s" % (FI.CUTOFF, len(p.history),
+                      "closed positions are not corrected%s" % (cutoff, len(p.history),
                                                                  "" if history else " (--history lists them)"))
         if history:
             for h in p.history:
@@ -232,3 +284,77 @@ def run():
     console.print("\n[green]Written:[/green] %d" % len(done))
     console.print("[dim]Run helm fills again: it should propose nothing.[/dim]\n")
     return 0
+
+
+def _run_book(apply_, yes, history, reasons, start, not_helm):
+    """s173: book from the Book of Books' trades file -- only the rows its journal gives to HELM, from `start` on.
+    The booking itself is fillimport.plan / apply, the same as for a download."""
+    from helm import bookfills as BK
+    from helm import fillimport as FI
+    from helm.config import DB_PATH
+    if not_helm:
+        console.print("[red]--not-helm is for website downloads.[/red] With the Book's file a trade is HELM's only "
+                      "when the Book's journal gives it to HELM -- mark it there.")
+        return 1
+    path = _book_trades()
+    if not os.path.exists(path):
+        console.print("[red]The Book's trades file isn't at %s.[/red]" % path)
+        return 1
+    try:
+        exp, unassigned = BK.read_trades(path)
+    except Exception as e:                      # noqa: BLE001 -- say why, book nothing
+        console.print("[red]The Book's trades file could not be read -- %s[/red]" % e)
+        return 1
+    holdings = BK.read_holdings(os.path.dirname(path))
+
+    conn = sqlite3.connect("file:%s?mode=ro" % DB_PATH, uri=True)
+    conn.row_factory = sqlite3.Row
+    try:
+        over = _last_day(conn, False)
+        if over and over >= start:
+            console.print("[red]A website download booked trades up to %s; this import would start on %s and book "
+                          "some of them a second time -- nothing read.[/red] Start the day after with --from, once "
+                          "you've checked nothing after %s is missing." % (over, start, over))
+            return 1
+        ira = FI.stored_ira_hash(conn) if conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE name='helm_meta'").fetchone() else None
+        p = FI.plan(conn, [exp], cutoff=start, reasons=reasons, positions=[holdings] if holdings else [])
+    finally:
+        conn.close()
+
+    mine = [f for f in exp.fills if f.as_of >= start]
+    console.print("\n[bold]helm fills[/bold] -- the Book of Books' trades file  [dim](built %s)[/dim]"
+                  % (exp.downloaded or "time unknown"))
+    console.print("[dim]Rollover IRA, given to HELM by the Book's journal: %d rows, %d from %s; booking from %s. "
+                  "Share rows are read only to book an assignment or a call-away; dividend rows only on HELM-held "
+                  "shares%s.[/dim]" % (len(exp.fills), len(mine), start, start,
+                                       "" if holdings else " (no holdings date read -- a dividend would be reported)"))
+    if exp.dating:
+        console.print("[yellow]%s[/yellow]" % exp.dating)
+    for f in exp.pair_faults:
+        console.print("[yellow]%s[/yellow]" % f)
+    for f in mine:
+        if f.dated_from_as_of:
+            console.print("[dim]  dated the day it happened: %s %s, happened %s, Fidelity posted it %s[/dim]"
+                          % (f.ticker, f.event.lower(), f.as_of, f.run_date))
+    for n in p.notes:
+        console.print("[dim]%s[/dim]" % n)
+
+    waiting = []
+    for _, row in unassigned:
+        day = ((row.get("true_trade_date") or "").strip() or (row.get("trade_date") or ""))[:10]
+        sym = (row.get("symbol") or "").strip().upper()
+        if day < start or ((row.get("event") or "").upper() == "DIVIDEND" and sym.rstrip("*") in MONEY_MARKET):
+            continue
+        waiting.append("%s  %s  %s %s x%s at %s" % (day, sym, (row.get("side") or "").lower(),
+                                                    (row.get("open_close") or row.get("event") or "").lower(),
+                                                    row.get("quantity"), row.get("price") or "—"))
+    if waiting:
+        console.print("\n[bold]Not yet assigned in the Book -- not booked until its journal gives them to a desk[/bold]")
+        for w in waiting:
+            console.print("  " + w)
+    if not history and p.history:              # the old trades' comparison is not this import's business
+        console.print("\n[dim]Trades before %s are not read here -- they came in from website downloads "
+                      "(--history compares them with the Book's file).[/dim]" % start)
+        p.history = []
+    return _show_and_write(p, FI, DB_PATH, apply_, yes, history, ira, start)

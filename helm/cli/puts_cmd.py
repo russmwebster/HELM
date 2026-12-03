@@ -32,12 +32,39 @@ console = Console()
 WINDOWS = (("10:00", "10:35"), ("12:30", "13:05"), ("15:15", "15:50"))
 
 
-def _in_window(now=None):
+def _clock_window(now=None):
     hm = (now or datetime.now()).strftime("%H:%M")
     for a, b in WINDOWS:
         if a <= hm < b:
             return "%s-%s" % (a, b)
     return None
+
+
+def _reading_done(slot, now=None):
+    """s173: unlock when the reading is in (Russ, 2026-12-01). True only when advice-status.json says TODAY's
+    scheduled snapshot for this slot finished ok. Anything else -- no file, another day, another slot, failed or
+    skipped, written by something other than the snapshot, unreadable -- is False, and the clock rule stands.
+    Reads the file only; the snapshot, its retry timing and the file's layout are untouched."""
+    try:
+        import json
+        from helm import advice as A
+        st = json.loads((A.out_dir() / A.STATUS_FILE).read_text(encoding="utf-8"))
+        today = (now or datetime.now()).strftime("%Y-%m-%d")
+        return bool(st.get("ok") is True and st.get("status") == "ok"
+                    and st.get("slot") == slot
+                    and str(st.get("source") or "").startswith("helm snapshot")
+                    and (st.get("snapshot") or {}).get("finished")
+                    and str(st.get("run_at") or "")[:10] == today)
+    except Exception:                          # noqa: BLE001 -- any doubt keeps the clock rule
+        return False
+
+
+def _in_window(now=None):
+    """The snapshot window we are in, or None. From s173 a window ends early once its reading is in."""
+    w = _clock_window(now)
+    if w and _reading_done(w.split("-")[0], now):
+        return None
+    return w
 
 
 # s167 (Russ, 2026-11-27): a ranked list read on stale prices looks real and isn't (11-27 09:04: Wednesday's quotes,

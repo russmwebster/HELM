@@ -123,16 +123,10 @@ lean" on the two sizing choices below. Where a line further down this file says 
   labels are not HELM's rules until Russ says so here;** "no stop on puts" and "assignment accepted by default while the name grades
   A–C" still stand.
 
-### From "Earlier settled decisions" (September to 1 October) -- STILL IN FORCE unless a line says otherwise
+### From "Earlier settled decisions" (September to 1 October) -- the diagonal lines, ARCHIVED 2026-11-30 (Russ, 18:50: "you can archive the diagonals rule - we're stepping away from that strategy for now")
 
-- **HELM is one track. HELM PG as a product to sell is archived; `helm-pg` is HELM's
-  web board.** It holds no model (every threshold, gate and verdict is imported or read
-  from the engine) and **changes anything only by calling HELM's own commands, never by
-  writing the database.** Product-only work (licensing, installer, setup flow, pinned
-  manifest, production server, data-provider layer) is dropped. *(Russ, 2026-10-10.)*
-  **Archived, history only — never orient from them:** `claude/HELM-product-vision-and-status.md`,
-  `HELM-product-development-plan.md`, `HELM-PG-wiring-pickup.md`, `HELM-trial-free-data.md`,
-  `HELM-PG-where-the-product-stands.md`. Their status blocks describe July–August.
+*s172 (2026-11-30 evening): the other lines of this block (HELM is one track · a one-sided quote is a market · the 21-day deadline as insurance · CSPs 50% target, with the record of the no-stop evidence and the 10% spread refusal · tilt to premium selling · fills are what you typed · a control belongs on a surface that shows what it acts on) went back to `claude/HELM-standing-rules.md` unchanged, in the place they left. What stays here is every diagonal line, word for word, in its old order: no diagonal is open and new ones are out of the strategy set. A line needed again moves back unchanged. (PMCC rules are in the rules file, "The revision"; the width test is `helm/fillopens.py`.)*
+
 - **Diagonals stay in the model, as a rented long** — *for the three run-off real
   diagonals only (EQT, IBM, JPM; longs 12/18). New diagonal-family trades are PMCCs under
   the revision's rules (2026-10-24).* The long call is the asset; a
@@ -147,42 +141,14 @@ lean" on the two sizing choices below. Where a line further down this file says 
   2026-09-30 — W204, fixed in the rule, not in the chart.)* Day granularity had given
   re-sold shorts the long's mark on that morning's checks. The position's opening day is
   its legs' earliest `open_date`; `legs.created_at` is local time.
-- **A one-sided quote is a market.** IBKR's `bid = −1` with a live ask reads as bid
-  0.00, stored as 0.00 not NULL, and the leg marks at the midpoint of 0.00 × ask.
-  No bid AND no ask marks nothing. *(W179, 2026-09-21.)*
-- **The 21-DTE deadline stays for CSPs and condors — as insurance, not edge.** The
-  n≥120 re-run (W16, 2026-09-26) found 28 DTE loses on new trades and cuts no big
-  losses there; the historic tail came from oversized trades, which sizing now handles.
-  *(Russ, 2026-09-26; supersedes s107's "stays until the re-run".)*
-- **CSPs: 50% profit target; no stop-loss, strike-breach or give-back exit.** *(2026-11-27 evening: the account's two-of-three close line becomes HELM's advice on a put — the top of Settled decisions; what follows stays as the record of the evidence.)* Every
-  such rule, replayed on the marks, made more trades worse than better in both the old
-  and new samples. *(Russ, 2026-09-26.)* **Re-run 2026-11-22 with real and paper apart (`claude/HELM-CSP-deep-dive-2026-09-26.md`, top):
-  paper still agrees; real puts since 09-26 do not — a buy-back once the loss equalled the premium would have saved
-  about $5,500 on 20 trades, mostly four losers closed by hand after the premium had doubled (a lead, not a finding).
-  Russ, 2026-11-22: still no stop on puts until he decides one; instead a display-only heads-up — an open put whose
-  buy-back (the stored mid) reaches twice the premium taken in shows amber on Today and its card
-  (`advice.premium_row`, `PREMIUM_HEADSUP_X`); it is in no verb map, changes no advice and moves nothing into
-  Decisions.** **A CSP whose bid-ask spread is ≥ 10% of mid at
-  entry** (the chain row's `spread_pct`, which is what `entry_snapshots.bid_ask_spread_pct`
-  stores; 10.0% counts) **is refused on paper** — the top pick only, never swapped for a
-  lower-ranked contract, logged to `paper_refusals` as rule W189 — **and declined on
-  real** like W160 (Enter records nothing; a typed count overrides, recorded "RULE
-  OVERRIDE (W189)"). *(W189, built 2026-09-27; decline-with-override follows the W195
-  pattern Russ approved.)*
-- **Tilt capital toward premium selling**, where the book has shown an edge. *(Russ,
-  2026-09-27.)*
 - **A diagonal shows BOTH legs' DTE.** *(Since W180 step 5, 2026-09-23: a diagonal's
   flags read the legs themselves — the short in SHORT ON, the long in LONG ONLY.)*
 - **A diagonal card draws what the diagonal rule reads.** The W88 slice 5 panels take
   their readings from `exit_flags._legs`/`_diag_rows`/`_live_at`, never a second copy;
   a short with zero readings is a labelled grey band, never a guessed line. *(Russ,
   2026-09-30.)*
-- **Fills are what you typed.** Marks are at the midpoint and a long exits at the bid,
-  so targets and the paper record are somewhat optimistic. *(s115.)*
 - **A breached diagonal may be closed WHOLE rather than re-sold.** *(Russ, 2026-09-23,
   on TSLA.)*
-- **A control belongs on a surface that shows what the control acts on.** *(Russ +
-  session, 2026-09-23.)*
 - **Net rent banked = every short sale's credit minus every buy-back's cost, losing
   buy-backs included; a diagonal's effective cost = what the long cost − net rent banked.**
   Display only (the long's own rules keep its original price). *(Russ, 2026-10-01.)*

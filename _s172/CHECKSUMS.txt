@@ -1,0 +1,4 @@
+5ed57555c08a1adf  HELM-standing-rules.md
+19e097cb51d44cb4  HELM-standing-rules-history.md
+d5da1dc8af67bb9f  HELM-lessons.md
+ae840f2c928cb16b  HELM-handover.md
