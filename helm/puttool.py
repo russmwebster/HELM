@@ -81,6 +81,8 @@ CREATE TABLE IF NOT EXISTS put_candidates (
     size_n        INTEGER,                    -- contracts the limits allow (0 = declined)
     size_binding  TEXT,
     size_note     TEXT,
+    price_condition TEXT,                     -- s173: the Book's sorting at the run (helm/pricecond)
+    pct_vs_200    REAL,                       -- s173: the close against its 200-day average, %
     PRIMARY KEY (run_id, ticker)
 );
 CREATE TABLE IF NOT EXISTS put_index (            -- s163: the broad index funds, read whatever their IV rank
@@ -210,6 +212,10 @@ def earnings_in_trade(upcoming, expiry):
 # ---------------------------------------------------------------- database
 def ensure_tables(conn):
     conn.executescript(TABLES_SQL)
+    have = {r[1] for r in conn.execute("PRAGMA table_info(put_candidates)")}       # s173: tables made before
+    for col, typ in (("price_condition", "TEXT"), ("pct_vs_200", "REAL")):
+        if col not in have:
+            conn.execute("ALTER TABLE put_candidates ADD COLUMN %s %s" % (col, typ))
 
 
 def _latest_ivr_date(conn):
@@ -495,6 +501,14 @@ def build(conn, today, tickers=None, fetch=fetch_contracts, book=None, db=None):
         ranked.append(r)
     for i, r in enumerate(ranked, 1):
         r["rank"] = i
+    cond_problem = None
+    try:                                        # s173: the Book's price condition on every line -- display only
+        from helm import pricecond as PC
+        cond, cond_problem = PC.conditions([r["ticker"] for r in ranked])
+    except Exception as e:                      # noqa: BLE001 -- never costs the list
+        cond, cond_problem = {}, "the price condition was not read (%s)" % str(e)[:80]
+    for r in ranked:
+        r["price_condition"], r["pct_vs_200"] = cond.get(r["ticker"], ("table not read", None))
     try:                                        # s163: display only -- never costs the list
         index = index_rows(conn, today, rejects, bests, fetch, b, db, ivr_date, tickers, stopped)
         rk = {r["ticker"]: r["rank"] for r in ranked}
@@ -508,7 +522,7 @@ def build(conn, today, tickers=None, fetch=fetch_contracts, book=None, db=None):
             "market_open": _market_open(), "n_universe": n_universe,
             "n_checked": len(checked), "n_found": len(ranked),
             "sleeve_free": b["share"] - b["used"], "rejects": rejects,
-            "candidates": ranked, "stopped": stopped, "index": index}
+            "candidates": ranked, "stopped": stopped, "index": index, "cond_problem": cond_problem}
 
 
 def _market_open():
@@ -523,6 +537,7 @@ CAND_COLS = ("ticker", "rank", "grade", "sector", "expiry", "dte", "strike", "sp
              "mid", "spread_pct", "delta", "gamma", "theta", "vega", "iv", "iv_rank", "ann_return",
              "collateral", "earnings", "rest_price", "size_n", "size_binding", "size_note")
 INDEX_COLS = ("ticker", "bar_met", "note") + CAND_COLS[1:]      # s163: put_index's columns
+COND_COLS = ("price_condition", "pct_vs_200")                    # s173: put_candidates only
 
 
 def record(conn, run, note=None):
@@ -534,8 +549,8 @@ def record(conn, run, note=None):
                   json.dumps(run["rejects"], sort_keys=True), note))
     for c in run["candidates"]:
         conn.execute("INSERT INTO put_candidates (run_id, %s) VALUES (?, %s)" % (
-            ", ".join(CAND_COLS), ", ".join("?" * len(CAND_COLS))),
-            (run["id"],) + tuple(c.get(k) for k in CAND_COLS))
+            ", ".join(CAND_COLS + COND_COLS), ", ".join("?" * len(CAND_COLS + COND_COLS))),
+            (run["id"],) + tuple(c.get(k) for k in CAND_COLS + COND_COLS))
     for x in run.get("index") or []:             # s163
         conn.execute("INSERT INTO put_index (run_id, %s) VALUES (?, %s)" % (
             ", ".join(INDEX_COLS), ", ".join("?" * len(INDEX_COLS))),
@@ -557,8 +572,10 @@ def latest(conn):
             "n_found", "sleeve_free", "rejects_json", "note")
     run = dict(zip(keys, tuple(r)))
     run["rejects"] = json.loads(run.pop("rejects_json") or "{}")
-    run["candidates"] = [dict(zip(CAND_COLS, tuple(x))) for x in conn.execute(
-        "SELECT %s FROM put_candidates WHERE run_id=? ORDER BY rank" % ", ".join(CAND_COLS), (run["id"],))]
+    have = {x[1] for x in conn.execute("PRAGMA table_info(put_candidates)")}        # s173: read-only readers
+    cols = CAND_COLS + tuple(k for k in COND_COLS if k in have)                       # of an unmigrated table
+    run["candidates"] = [dict(zip(cols, tuple(x))) for x in conn.execute(
+        "SELECT %s FROM put_candidates WHERE run_id=? ORDER BY rank" % ", ".join(cols), (run["id"],))]
     run["index"] = []                            # s163: runs before the index line have none
     if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='put_index'").fetchone():
         run["index"] = [dict(zip(INDEX_COLS, tuple(x))) for x in conn.execute(

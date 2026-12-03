@@ -133,7 +133,7 @@ def _show(run, show_all=False, why=False):
         for h, j in (("#", "right"), ("Name", "left"), ("Held", "left"), ("Grade", "left"), ("Put", "left"),
                      ("Days", "right"), ("Delta", "right"), ("Premium", "right"), ("A year", "right"),
                      ("Secures", "right"), ("50% buy-back", "right"), ("IVR", "right"),
-                     ("Earnings", "left"), ("Size", "left")):
+                     ("vs 200d", "right"), ("Earnings", "left"), ("Size", "left")):
             t.add_column(h, justify=j, no_wrap=True)
         for c in rows:
             t.add_row(str(c["rank"]) if c.get("rank") is not None else "—", c["ticker"], held.get((c["ticker"], c["expiry"], c["strike"])) or "",
@@ -143,11 +143,38 @@ def _show(run, show_all=False, why=False):
                       "$%.2f" % c["mid"], "%.0f%%" % (100 * c["ann_return"]),
                       _usd(c["collateral"]), "$%.2f" % c["rest_price"],
                       "%.0f" % c["iv_rank"] if c["iv_rank"] is not None else "",
+                      "%+.0f%%" % c["pct_vs_200"] if c.get("pct_vs_200") is not None else "",
                       earnings_short(c["earnings"]), decision_text(c).replace("would be declined", "declined"))
         console.print(t)
 
+    G = None
+    if not show_all and cands:                   # s173: grouped by the Book's price condition (display only)
+        try:
+            from helm.pricecond import grouped
+            G = grouped(run["candidates"])
+        except Exception as e:                   # noqa: BLE001
+            console.print("[dim]Price condition not read (%s) -- the list is shown ungrouped[/dim]" % str(e)[:60])
+    if G and G["state"] == "ungrouped":
+        console.print("[yellow]%s.[/yellow]" % G["warning"].capitalize())
     if not cands:
         console.print("\n  No put passes every rule today.")
+    elif G and G["state"] == "grouped":
+        console.print("Price condition: %s%s   [dim](the Book's sorting; shown, never a gate)[/dim]" % (
+            ", ".join("%d %s" % (n, g) for g, n in G["counts"]),
+            ("  ·  Same bet: " + G["same_bet"]) if G["same_bet"] else ""))
+        for g in G["groups"]:
+            console.print()
+            console.print("[bold]%s[/bold]  [dim]%d on the list · %d fit the limits%s[/dim]" % (
+                g["name"][:1].upper() + g["name"][1:], g["n"], g["n_fit"],
+                (" · the best %d that fit" % len(g["rows"])) if g["n_fit"] > len(g["rows"]) else ""))
+            if g["rows"]:
+                _table(g["rows"])
+            else:
+                console.print("  none fit the limits")
+        from helm.puttool import declined_summary
+        summ = declined_summary(run["candidates"])
+        if summ:
+            console.print("[dim]%s   (--all for the whole list, ranked)[/dim]" % summ)
     else:
         _table(cands)
         if any(not c.get("size_n") for c in cands):
@@ -243,6 +270,8 @@ def run():
         if r.get("stopped"):                     # s149: the gateway went away mid-run
             note = ((note + "; ") if note else "") + (
                 "stopped: IB Gateway unreachable, %d names not read" % len(r["stopped"]))
+        if r.get("cond_problem"):                # s173: why the list could not be grouped
+            note = ((note + "; ") if note else "") + "price table: " + r["cond_problem"]
         r["note"] = note
         if "--no-record" not in flags:
             P.record(conn, r, note)

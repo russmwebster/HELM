@@ -18,7 +18,7 @@ from datetime import datetime
 
 PATH = os.path.expanduser("~/Projects/book_of_books/for-desks/account-limits.json")
 FIGURES = os.path.expanduser("~/Projects/book_of_books/for-desks/prices/figures.csv")
-RULE_VERSION = "account-v2 (s169c, Russ 2026-11-30: a sold put's crash count is per name)"
+RULE_VERSION = "account-v3 (s173, Russ 2026-11-30/12-01: a sold put's ordinary rate is by calm / middle / wild)"
 
 # s169c: the Book publishes its rule for a sold put's crash loss as WORDS, so HELM cannot run it -- it
 # implements the arithmetic and keeps the clause it was built against. If that clause stops appearing in the
@@ -36,31 +36,48 @@ def figures_path():
 _FIG = {}
 
 
-def crash_figure(ticker, p=None):
-    """The name's crash figure as a fraction (0.25 = a 25% fall), or None when the Book has no row for it.
-    Read fresh -- cached only while the file's timestamp is unchanged, like the limits themselves."""
+def _figrows(p=None):
+    """{TICKER: the Book's price-table row}. Read fresh -- cached only while the file's timestamp is unchanged, like
+    the limits themselves. {} when the file can't be read."""
     import csv
     p = p or figures_path()
     try:
         key = (p, os.path.getmtime(p))
     except OSError:
-        return None
+        return {}
     if key not in _FIG:
         rows = {}
         try:
             with open(p, newline="", encoding="utf-8-sig") as handle:
                 for r in csv.DictReader(handle):
-                    v = (r.get("crash_figure_pct") or "").strip()
-                    if r.get("ticker") and v:
-                        try:
-                            rows[r["ticker"].strip().upper()] = float(v) / 100.0
-                        except ValueError:
-                            pass
+                    if r.get("ticker"):
+                        rows[r["ticker"].strip().upper()] = r
         except OSError:
-            return None
+            return {}
         _FIG.clear()
         _FIG[key] = rows
-    return _FIG[key].get((ticker or "").strip().upper())
+    return _FIG[key]
+
+
+def crash_figure(ticker, p=None):
+    """The name's crash figure as a fraction (0.25 = a 25% fall), or None when the Book has no row for it."""
+    v = ((_figrows(p).get((ticker or "").strip().upper()) or {}).get("crash_figure_pct") or "").strip()
+    try:
+        return float(v) / 100.0 if v else None
+    except ValueError:
+        return None
+
+
+def put_ordinary_rate(A, ticker, p=None):
+    """(rate, group or None): the account's ordinary-loss rate for one sold put, by the name's calm / middle / wild
+    group in the Book's price table (`ordinary_group`, from its ten years of falls) and the account's
+    `sold_put_ordinary_by_group` (Russ, 2026-11-30; "go your lean", 2026-12-01). A name with no group, or a group the
+    account has no rate for -> the single rate, which is what that number means from 2026-11-30 (s173)."""
+    by = A.get("put_ordinary_by_group") or {}
+    g = ((_figrows(p).get((ticker or "").strip().upper()) or {}).get("ordinary_group") or "").strip().lower()
+    if g and g in by:
+        return by[g], g
+    return A["put_ordinary_rate"], None
 
 
 def put_crash_share(A, ticker, strike, spot):
@@ -119,6 +136,8 @@ def read(now=None, p=None):
                "managed_book": float(d["managed_book"]),
                "one_trade_ordinary": float(lim["one_trade_ordinary"]), "one_trade_crash": float(lim["one_trade_crash"]),
                "put_ordinary_rate": float(rates["sold_put_ordinary_per_dollar_of_cash"]),
+               "put_ordinary_by_group": {str(k).strip().lower(): float(v) for k, v in      # s173
+                                         (rates.get("sold_put_ordinary_by_group") or {}).items()},
                "put_crash_share": float(rates["sold_put_crash_share_of_cash"]),
                "room_ceiling": float(room["under_ceiling"]), "room_crash_budget": float(room["under_crash_budget"]),
                "put_crash_rule": (rates.get("sold_put_crash_rule") or "").strip()}
@@ -148,14 +167,15 @@ def read(now=None, p=None):
     return out
 
 
-def cash_cap(A, strategy, share=None):
+def cash_cap(A, strategy, share=None, rate=None):
     """(label, dollars): the most one trade may put behind it by the account's limits -- cash for a sold put,
     the most it can lose for a put spread (the Book's how_each_trade_counts). `share` is the put's crash loss
-    as a share of its cash (s169c, put_crash_share); without it the account's flat share is used."""
+    as a share of its cash (s169c, put_crash_share); without it the account's flat share is used. `rate` is the put's
+    ordinary-loss rate (s173, put_ordinary_rate); without it the account's single rate is used."""
     if strategy == "CSP":
         sh = A["put_crash_share"] if share is None else share
         big = float("inf")
-        opts = [("the one-trade ordinary limit", A["one_trade_ordinary"] / A["put_ordinary_rate"]),
+        opts = [("the one-trade ordinary limit", A["one_trade_ordinary"] / (rate or A["put_ordinary_rate"])),
                 ("the one-trade crash limit", (A["one_trade_crash"] / sh) if sh else big),
                 ("the room under the account's ceiling", A["room_ceiling"]),
                 ("the room under the account's crash budget", (A["room_crash_budget"] / sh) if sh else big)]
@@ -195,10 +215,12 @@ def apply(strategy, per_contract, helm, A=None, now=None, ticker=None, strike=No
     if A["state"] in ("missing", "refuse"):
         b = "account_missing" if A["state"] == "missing" else "account_stale"
         return 0, b, "HELM %d · account none -- %s -- no size suggested" % (n, A["sentence"].rstrip(". "))
-    share, how = (None, None)
+    share, how, rate, grp = (None, None, None, None)
     if strategy == "CSP" and ticker and strike and spot:
         share, how = put_crash_share(A, ticker, strike, spot)      # s169c: per name, and per strike
-    lab, amt = cash_cap(A, strategy, share)
+    if strategy == "CSP" and ticker:
+        rate, grp = put_ordinary_rate(A, ticker)                   # s173: calm / middle / wild
+    lab, amt = cash_cap(A, strategy, share, rate)
     m = max(int(math.floor(amt / float(per_contract) + 1e-9)), 0)
     what = "secures" if strategy == "CSP" else "can lose"
     warn = (" · account limits from the %s download: %s" % (A.get("downloaded"), A["sentence"])
@@ -207,6 +229,8 @@ def apply(strategy, per_contract, helm, A=None, now=None, ticker=None, strike=No
         warn += " · the account has rewritten its crash rule for a sold put: HELM still counts it the way it was built"
     if how and "crash" in lab:
         warn = " · " + how + warn            # say which figure decided it, only where the crash test bound
+    if grp and "ordinary" in lab:
+        warn = " · %s name: ordinary rate %.1f%% of the cash" % (grp, rate * 100) + warn      # s173
     if m < n:
         if m == 0 and share and lab.endswith("crash limit"):
             # s169c: its own binding, so the one-line cells can say it is the STRIKE and not the name

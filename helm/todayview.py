@@ -392,13 +392,22 @@ def puts_view(run, conn=None, book=None):
                 "mid": c["mid"], "rate": c["ann_return"], "collateral": c["collateral"], "rest": c["rest_price"],
                 "earnings": put_earnings(c["earnings"]), "limits": put_limits(c), "fits": bool(c.get("size_n")),
                 "held": held.get((c["ticker"], c["expiry"], c["strike"]), held_err or ""),
-                "market": mkt.get((c["ticker"], c["expiry"], c["strike"]))}
+                "market": mkt.get((c["ticker"], c["expiry"], c["strike"])),
+                "vs200": c.get("pct_vs_200")}                                       # s173
     cands = run["candidates"]
+    try:                                         # s173: grouped by the Book's price condition (display only)
+        from helm import pricecond as PC
+        G = PC.grouped(cands)
+        if G and G["state"] == "grouped":
+            G = dict(G, groups=[dict(g, rows=[row(c) for c in g["rows"]]) for g in G["groups"]])
+    except Exception as e:                       # noqa: BLE001 -- never costs the list
+        G = {"state": "ungrouped", "warning": "the price condition could not be shown (%s)" % str(e)[:60]}
     return {"run_at": run["run_at"][:16], "market_open": run.get("market_open"),
             "n_universe": run["n_universe"], "n_checked": run["n_checked"], "n_found": run["n_found"],
             "n_declined": len([c for c in cands if not c.get("size_n")]),
             "top": [row(c) for c in cands[:P.TOP_N]], "fit": [row(c) for c in P.fitting(cands)],
-            "index": (dict(row(ibest), iv_rank=ibest.get("iv_rank"), bar=P.IVR_MIN) if ibest else None)}
+            "index": (dict(row(ibest), iv_rank=ibest.get("iv_rank"), bar=P.IVR_MIN) if ibest else None),
+            "cond": G}
 
 
 def pmcc_earnings(line):

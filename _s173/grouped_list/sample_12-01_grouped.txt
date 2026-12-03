@@ -1,0 +1,33 @@
+
+New puts  2026-12-03 09:00:00  (market open)  ·  IV ranks of 2026-12-01  ·  sleeve free $259,846
+102 names offerable (A-C or fund) · 27 passed IV rank and earnings · 15 had a contract inside every rule
+Price condition: 3 steady, 4 mixed, 8 fallen  ·  Same bet: 3 of the top 12 are chips and AI hardware   (the Book's sorting; shown, never a gate)
+
+Steady  3 on the list · 3 fit the limits
+                                                                                                                                                                                      
+  #   Name   Held   Grade   Put               Days   Delta   Premium   A year   Secures   50% buy-back   IVR   vs 200d   Earnings      Size                                           
+ ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── 
+ 11   BMY           A       2027-01-15 57.5     45    0.27     $1.41      20%    $5,750          $0.71    88       +4%   02-04 (65d)   5 contracts fit the limits (HELM 9, account 5) 
+ 14   XLP           FUND    2027-01-15 87       45    0.29     $1.08      10%    $8,700          $0.54    61       +8%   fund          3 contracts fit the limits (HELM 6, account 3) 
+ 15   XLV           FUND    2027-01-15 175      45    0.28     $2.04       9%   $17,500          $1.02    59      +14%   fund          1 contract fit the limits (HELM 3, account 1)  
+                                                                                                                                                                                      
+
+Mixed  4 on the list · 2 fit the limits
+                                                                                                                                                                                        
+  #   Name   Held   Grade   Put              Days   Delta   Premium   A year   Secures   50% buy-back   IVR   vs 200d   Earnings      Size                                              
+ ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── 
+  9   VLO           C       2027-01-15 320     45    0.26     $9.20      23%   $32,000          $4.60    50      +18%   01-28 (58d)   1 contract fit the limits (HELM 1, account 1)     
+ 13   PFE           C       2027-01-15 27      45    0.26     $0.39      12%    $2,700          $0.20    73       +6%   02-02 (63d)   12 contracts fit the limits (HELM 20, account 12) 
+                                                                                                                                                                                        
+
+Fallen  8 on the list · 6 fit the limits · the best 3 that fit
+                                                                                                                                                                                                
+ #   Name   Held   Grade   Put              Days   Delta   Premium   A year   Secures   50% buy-back   IVR   vs 200d   Earnings               Size                                              
+ ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── 
+ 3   NVDA          B       2026-12-31 145     30    0.27     $4.55      38%   $14,500          $2.28    60      -25%   reported 11-17         2 contracts fit the limits (HELM 3, account 2)    
+ 4   IBIT          FUND    2026-12-31 32      30    0.29     $0.97      37%    $3,200          $0.49    70      -17%   fund                   10 contracts fit the limits (HELM 17, account 10) 
+ 6   NKE    PMCC   B       2026-12-31 33      30    0.28     $0.84      31%    $3,300          $0.42    69      -18%   12-17 (16d) in trade   10 contracts fit the limits (HELM 16, account 10) 
+                                                                                                                                                                                                
+4 declined by the limits: 2 name over 20%, 2 over the account's limits   (--all for the whole list, ranked)
+Left off: 72 IV rank under 50 or missing · 33 grade below C or none · 8 spread too wide · 3 earnings within 10 days · 2 no put in the delta band · 1 other · 1 chain not read   (--why for each name)
+
