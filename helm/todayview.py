@@ -461,6 +461,23 @@ def pmcc_view(run, conn=None, book=None):
             "note": run.get("note"), "top": [row(c) for c in cands[:PM.TOP_N]]}
 
 
+def unassigned_view():
+    """s173 (Russ, 2026-11-27 decided; 2026-12-03 built): the trades the Book's journal has not given to any desk, from
+    the day HELM began booking from the Book -- shown at the top of Today; HELM books none of them until the Book
+    assigns them. Read fresh from the Book's file. Never raises: {"rows": [...], "built": ...} or {"error": ...}."""
+    try:
+        import os
+        from helm import bookfills as BK
+        from helm.cli.fills_cmd import _book_trades, BOOK_FROM
+        path = _book_trades()
+        if not os.path.exists(path):
+            return {"error": "the Book's trades file isn't there"}
+        exp, unassigned = BK.read_trades(path)
+        return {"rows": BK.waiting(unassigned, BOOK_FROM), "built": exp.downloaded}
+    except Exception as exc:          # noqa: BLE001 -- Today must still render
+        return {"error": "%s: %s" % (type(exc).__name__, exc)}
+
+
 def _selftest():
     fails = []
 

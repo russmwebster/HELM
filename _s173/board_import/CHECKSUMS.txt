@@ -1,0 +1,6 @@
+a6f1f26b61d67eb4  helm/bookfills.py
+5171b74e915637e3  helm/cli/fills_cmd.py
+f5b7347359884bdb  helm/todayview.py
+5bd50044f9507ee0  helm-pg/helm_engine.py
+a6a7629f6540d55f  helm-pg/engine_store.py
+075abd981421e096  helm-pg/templates/today.html

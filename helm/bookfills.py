@@ -348,3 +348,22 @@ def read_holdings(folder, account=ACCOUNT):
         if price:
             last[sym] = price
     return {"path": path, "downloaded": when, "shares": shares, "last": last}
+
+
+MONEY_MARKET = ("SPAXX", "FDRXX", "FZFXX", "SPRXX", "FCASH", "CORE")
+
+
+def waiting(unassigned, start):
+    """s173: the trades the Book's journal has not given to any desk, dated `start` or later -- what `helm fills`
+    lists and Today shows (one rule, two readers). A money-market dividend is the cash's interest, never a desk's
+    trade, and is left out. `unassigned` is read_trades' second value."""
+    out = []
+    for _, row in unassigned:
+        day = ((row.get("true_trade_date") or "").strip() or (row.get("trade_date") or ""))[:10]
+        sym = (row.get("symbol") or "").strip().upper()
+        if day < start or ((row.get("event") or "").upper() == "DIVIDEND" and sym.rstrip("*") in MONEY_MARKET):
+            continue
+        out.append({"day": day, "symbol": sym, "side": (row.get("side") or "").lower(),
+                    "what": (row.get("open_close") or row.get("event") or "").lower(),
+                    "qty": row.get("quantity"), "price": row.get("price") or "—"})
+    return out

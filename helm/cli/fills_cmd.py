@@ -50,7 +50,6 @@ def _downloads():
 DEFAULT_SOURCE = "book"
 BOOK_FROM = "2026-12-03"     # the last website download imported (12-03 06:31) holds every trade to 12-02, none on 12-03
 BOOK_FMT = "BOOK_TRADES"     # broker_fills.source for a row booked from the Book's file
-MONEY_MARKET = ("SPAXX", "FDRXX", "FZFXX", "SPRXX", "FCASH", "CORE")
 
 
 def _book_trades():
@@ -340,15 +339,8 @@ def _run_book(apply_, yes, history, reasons, start, not_helm):
     for n in p.notes:
         console.print("[dim]%s[/dim]" % n)
 
-    waiting = []
-    for _, row in unassigned:
-        day = ((row.get("true_trade_date") or "").strip() or (row.get("trade_date") or ""))[:10]
-        sym = (row.get("symbol") or "").strip().upper()
-        if day < start or ((row.get("event") or "").upper() == "DIVIDEND" and sym.rstrip("*") in MONEY_MARKET):
-            continue
-        waiting.append("%s  %s  %s %s x%s at %s" % (day, sym, (row.get("side") or "").lower(),
-                                                    (row.get("open_close") or row.get("event") or "").lower(),
-                                                    row.get("quantity"), row.get("price") or "—"))
+    waiting = ["%s  %s  %s %s x%s at %s" % (w["day"], w["symbol"], w["side"], w["what"], w["qty"], w["price"])
+               for w in BK.waiting(unassigned, start)]           # s173: one rule, shared with Today
     if waiting:
         console.print("\n[bold]Not yet assigned in the Book -- not booked until its journal gives them to a desk[/bold]")
         for w in waiting:

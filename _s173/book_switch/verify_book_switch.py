@@ -5,7 +5,9 @@ The Book's file is a fixture: the real trades.csv plus six rows dated 2026-12-02
 import sys, os, csv, shutil, sqlite3, subprocess, tempfile, json
 NEW, OLD, DESKS, LIVE = [os.path.abspath(a) for a in sys.argv[1:5]]
 DOWNLOADS = os.path.expanduser('~/mnt/Downloads')     # taken before HOME moves
-W = tempfile.mkdtemp(prefix='s173bv')
+os.environ['TMPDIR'] = '/tmp'; tempfile.tempdir = '/tmp'
+W = tempfile.mkdtemp(prefix='s173bv', dir='/tmp')
+import atexit; atexit.register(shutil.rmtree, W, True)        # leave no database copies behind
 HOMEDIR = os.path.join(W, 'home'); os.makedirs(HOMEDIR)
 open(os.path.join(HOMEDIR, '.helm_profile'), 'w').write('fidelity_9e60c8')   # the active account (lesson: a copy needs it)
 print('new tree:', NEW, '| old tree:', OLD, '| work:', W)
@@ -141,7 +143,8 @@ check('H a missing column -> refused', 'could not be read' in o and 'missing col
 
 # I -- the download path is unchanged: old code and new code, same copy, same output
 db1, db2 = fresh('i1'), fresh('i2')
-o_old, o_new = cli(OLD, db1), cli(NEW, db2, '--download')
+old_args = ['--download'] if '--download' in open(os.path.join(OLD, 'helm/cli/fills_cmd.py')).read() else []
+o_old, o_new = cli(OLD, db1, *old_args), cli(NEW, db2, '--download')
 check('I download dry run: old and new code print the same', o_old == o_new, '\n--- old\n%s\n--- new\n%s' % (o_old, o_new))
 # J -- the Book is the default: plain `helm fills` reads it
 db = fresh('j'); o = cli(NEW, db)
