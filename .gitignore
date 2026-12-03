@@ -101,3 +101,17 @@ Claude outputs/
 /data/archive/
 /_s122/px/
 /_s122/lc_backtest_results.json
+
+# ── s173 (Russ, 2026-12-03): session scratch kept on disk, not tracked ───
+/_records/_to_delete/
+/_s151/perturb_import.sh
+/_s151/verify_import_no_gateway.py
+/_s157/perturb_not_helm.sh
+/_s157/verify_not_helm.py
+/_s160/s160_todaycopy_helm_v1.py
+/_s160/s160_todaycopy_pg_v1.py
+/_s160/s160_todaycopy_pg_v2.py
+/_s160/verify_today_copy.py
+/_s160/verify_today_copy_v2.py
+/_s164/csp_s164.json
+/_study_screen/px/
