@@ -134,7 +134,18 @@ def reference_constants():
         "pmcc_short_dte": "%d–%d" % PM.SHORT_DTE, "trend_bars": PM.TREND_SLOPE_BARS, "pmcc_top_n": PM.TOP_N,   # s157c
         "rec_version": RC.RULE_VERSION, "rec_paths": "{:,}".format(RC.N_PATHS), "fee": "$%.2f" % (RC.FEE * 100),
         "half_spread": "%g%%" % (RC.HALF_SPREAD * 100), "opp_version": OP.RULE_VERSION, "opp_paths": "{:,}".format(OP.N_PATHS),
+        **_screen_constants(),                     # s174: the put and spread list redesign
     }
+
+
+def _screen_constants():
+    from helm import putscreen as PS
+    return {"screen_date": "2026-12-04", "cap_min": "$%g billion" % PS.CAP_MIN_BN,
+            "dvol_min": "$%g million" % PS.DOLLAR_VOL_MIN_MN, "ivp_min": "%g" % PS.IVP_MIN,
+            "extreme_ivp": "%g" % PS.EXTREME_IVP, "extreme_x": "%g×" % PS.EXTREME_VIX_X,
+            "oi_min": "{:,}".format(PS.OI_MIN), "oi_x": "%d" % PS.OI_X_SIZE, "borrow_min": "{:,}".format(PS.BORROW_MIN_SHARES),
+            "light_amber": "%.2f" % PS.LIGHT_AMBER, "light_red": "%.2f" % PS.LIGHT_RED,
+            "light_amber_x": "%g" % PS.LIGHT_FACTOR["amber"], "light_red_x": "%g" % PS.LIGHT_FACTOR["red"]}
 
 
 def _selftest():

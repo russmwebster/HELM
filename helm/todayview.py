@@ -393,8 +393,12 @@ def puts_view(run, conn=None, book=None):
                 "earnings": put_earnings(c["earnings"]), "limits": put_limits(c), "fits": bool(c.get("size_n")),
                 "held": held.get((c["ticker"], c["expiry"], c["strike"]), held_err or ""),
                 "market": mkt.get((c["ticker"], c["expiry"], c["strike"])),
-                "vs200": c.get("pct_vs_200")}                                       # s173
+                "vs200": c.get("pct_vs_200"),                                       # s173
+                "score": c.get("score"), "crash": c.get("crash_share"),              # s174
+                "history": c.get("history_pct"), "history_text": c.get("history_text"),
+                "health": c.get("health_warn"), "health_text": c.get("health_text"), "iv_pct": c.get("iv_pct")}
     cands = run["candidates"]
+    v3 = run.get("screen_version") == "v3"       # s174
     try:                                         # s173: grouped by the Book's price condition (display only)
         from helm import pricecond as PC
         G = PC.grouped(cands)
@@ -406,8 +410,33 @@ def puts_view(run, conn=None, book=None):
             "n_universe": run["n_universe"], "n_checked": run["n_checked"], "n_found": run["n_found"],
             "n_declined": len([c for c in cands if not c.get("size_n")]),
             "top": [row(c) for c in cands[:P.TOP_N]], "fit": [row(c) for c in P.fitting(cands)],
-            "index": (dict(row(ibest), iv_rank=ibest.get("iv_rank"), bar=P.IVR_MIN) if ibest else None),
-            "cond": G}
+            "index": (dict(row(ibest), iv_rank=ibest.get("iv_rank"), bar=P.IVR_MIN,
+                           ivp_bar=__import__("helm.putscreen", fromlist=["x"]).IVP_MIN) if ibest else None),
+            "cond": G, "v3": v3, "light": _light_view(run.get("light")) if v3 else None,
+            "company_note": _company_note() if v3 else None}
+
+
+def _company_note():
+    """s174 (Russ 2026-12-04): the company file's age as it stands now -- a reminder to refresh, never a fallback."""
+    try:
+        from helm import putscreen as PS
+        W = PS.read_watchlist()
+        return W.get("note") or W.get("error")
+    except Exception as e:                       # noqa: BLE001 -- display only
+        return "company figures not read (%s)" % str(e)[:60]
+
+
+def _light_view(text):
+    """s174: the market light as Today shows it, from the run's record ("amber 0.909 (2026-12-03)")."""
+    if not text:
+        return None
+    from helm import putscreen as PS
+    parts = text.split()
+    col = parts[0]
+    ratio = parts[1] if len(parts) > 1 and not parts[1].startswith("(") else None
+    day = text[text.find("(") + 1:text.find(")")] if "(" in text else None
+    return {"colour": col, "ratio": ratio, "day": day,
+            "cut": {"amber": "×%g" % PS.LIGHT_FACTOR["amber"], "red": "×%g" % PS.LIGHT_FACTOR["red"]}.get(col, "×1")}
 
 
 def pmcc_earnings(line):
@@ -468,6 +497,25 @@ def pmcc_view(run, conn=None, book=None):
             "minutes": round(run["elapsed_s"] / 60.0) if run.get("elapsed_s") else None,
             "late": bool(run.get("market_open")) and ra[11:16] >= "15:00",
             "note": run.get("note"), "top": [row(c) for c in cands[:PM.TOP_N]]}
+
+
+def week_view(today=None):
+    """s174 (Russ 2026-11-27): this week's closes, labelled plan or discretion, for Today. Read-only."""
+    import sqlite3
+    from datetime import date
+    from helm import closelabels as CL
+    from helm.config import DB_PATH
+    try:
+        start, end = CL.week_of(today or date.today())
+        c = sqlite3.connect("file:%s?mode=ro" % DB_PATH, uri=True)
+        try:
+            fl = CL.friday_list(c, start, end)
+        finally:
+            c.close()
+        fl.update(start=str(start), end=str(end))
+        return fl
+    except Exception as e:                       # noqa: BLE001 -- display only
+        return {"error": str(e)[:80]}
 
 
 def unassigned_view():

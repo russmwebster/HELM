@@ -255,7 +255,7 @@ def fetch_puts(ticker, today=None):
     try:
         rows = oc.fetch_chain_from_ibkr(ticker, "PUT", exps_in, spot, atr, NET_DELTA[0], NET_DELTA[1],
                                         (P.DELTA_MIN, P.DELTA_MAX), spread_threshold=NET_SPREAD,
-                                        strike_range=(max(lo, 0.01), hi), report_errors=True)
+                                        strike_range=(max(lo, 0.01), hi), report_errors=True, borrow=P.v3())
     except oc.ChainReadError as e:
         return [], spot, str(e)
     return rows, spot, None
@@ -300,15 +300,13 @@ def index_rows(conn, today, rejects, chains, fetch, b, db, ivr_date, tickers=Non
     for t in P.index_names(conn):
         if want is not None and t not in want:
             continue
-        r = conn.execute("SELECT iv_rank FROM iv_history WHERE ticker=? AND date=?",
-                         (t, ivr_date)).fetchone() if ivr_date else None
-        ivr = r[0] if r else None
-        base = {"ticker": t, "iv_rank": ivr, "bar_met": None if ivr is None else int(ivr >= P.IVR_MIN)}
+        ivr = P._iv(conn, t, ivr_date)[0]
+        base = {"ticker": t, "iv_rank": ivr, "bar_met": P.bar_met(conn, t, ivr_date)}
         if t in chains:
             rows, spot, err = chains[t]
         else:
             why = rejects.get(t) or "not on the run"
-            if not (why.startswith("IV rank ") and ", below " in why):
+            if not P.below_bar(why):
                 for w in INDEX_WIDTHS:
                     out.append(dict(base, width_pct=w, note=why))
                 continue
@@ -336,7 +334,8 @@ def index_rows(conn, today, rejects, chains, fetch, b, db, ivr_date, tickers=Non
 def build(conn, today, tickers=None, fetch=fetch_puts, book=None, db=None):
     """Run the rules. Returns the run dict (not yet recorded)."""
     from helm import sleeve as S
-    checked, rejects, ivr_date, n_universe = P.screen(conn, today, tickers)
+    light = P._light(conn)[0] if P.v3() else None   # s174: the screen's extreme-volatility gate reads the VIX
+    checked, rejects, ivr_date, n_universe, screen_problem, screen_ver = P.screen_run(conn, today, tickers, light)
     b = book if book is not None else S.book(db=db)
     found, chains = [], {}
     streak, stopped = [], None
@@ -356,6 +355,12 @@ def build(conn, today, tickers=None, fetch=fetch_puts, book=None, db=None):
         if s is None:
             rejects[t] = why
             continue
+        if screen_ver == "v3":                  # s174: hard to borrow -> off, as on the put list
+            from helm import putscreen as PS
+            why = PS.borrow_reason(rows[0].get("shortable_shares") if rows else None)
+            if why:
+                rejects[t] = why
+                continue
         found.append(_row(conn, ch, s, b, db))
     ranked, firsts = [], {}
     for r in rank(found):                       # one per company, as on the put list
@@ -367,6 +372,14 @@ def build(conn, today, tickers=None, fetch=fetch_puts, book=None, db=None):
         ranked.append(r)
     for i, r in enumerate(ranked, 1):
         r["rank"] = i
+    cond_problem = None
+    try:                                        # s174: the Book's price condition, as on the put list -- display only
+        from helm import pricecond as PC
+        cond, cond_problem = PC.conditions([r["ticker"] for r in ranked])
+    except Exception as e:                      # noqa: BLE001
+        cond, cond_problem = {}, "the price condition was not read (%s)" % str(e)[:80]
+    for r in ranked:
+        r["price_condition"], r["pct_vs_200"] = cond.get(r["ticker"], ("table not read", None))
     try:                                        # display only -- never costs the list
         index = index_rows(conn, today, rejects, chains, fetch, b, db, ivr_date, tickers, stopped)
         rk = {r["ticker"]: r["rank"] for r in ranked}
@@ -380,7 +393,8 @@ def build(conn, today, tickers=None, fetch=fetch_puts, book=None, db=None):
             "market_open": P._market_open(), "n_universe": n_universe,
             "n_checked": len(checked), "n_found": len(ranked),
             "sleeve_free": b["share"] - b["used"], "rejects": rejects,
-            "candidates": ranked, "stopped": stopped, "index": index}
+            "candidates": ranked, "stopped": stopped, "index": index, "cond_problem": cond_problem,
+            "screen_version": screen_ver, "screen_problem": screen_problem}
 
 
 CAND_COLS = ("ticker", "rank", "grade", "sector", "expiry", "dte", "spot", "width_pct",
@@ -392,8 +406,15 @@ CAND_COLS = ("ticker", "rank", "grade", "sector", "expiry", "dte", "spot", "widt
 INDEX_COLS = ("ticker", "width_pct", "bar_met", "note") + tuple(c for c in CAND_COLS if c not in ("ticker", "width_pct"))
 
 
+COND_COLS = ("price_condition", "pct_vs_200")                    # s174: spread_candidates only
+
+
 def ensure_tables(conn):
     conn.executescript(TABLES_SQL)
+    have = {r[1] for r in conn.execute("PRAGMA table_info(spread_candidates)")}     # s174
+    for col, typ in (("price_condition", "TEXT"), ("pct_vs_200", "REAL")):
+        if col not in have:
+            conn.execute("ALTER TABLE spread_candidates ADD COLUMN %s %s" % (col, typ))
 
 
 def record(conn, run, note=None):
@@ -405,8 +426,8 @@ def record(conn, run, note=None):
                   json.dumps(run["rejects"], sort_keys=True), note))
     for c in run["candidates"]:
         conn.execute("INSERT INTO spread_candidates (run_id, %s) VALUES (?, %s)" % (
-            ", ".join(CAND_COLS), ", ".join("?" * len(CAND_COLS))),
-            (run["id"],) + tuple(c.get(k) for k in CAND_COLS))
+            ", ".join(CAND_COLS + COND_COLS), ", ".join("?" * len(CAND_COLS + COND_COLS))),
+            (run["id"],) + tuple(c.get(k) for k in CAND_COLS + COND_COLS))
     for x in run.get("index") or []:
         conn.execute("INSERT INTO spread_index (run_id, %s) VALUES (?, %s)" % (
             ", ".join(INDEX_COLS), ", ".join("?" * len(INDEX_COLS))),
@@ -425,8 +446,10 @@ def latest(conn):
         return None
     run = dict(zip(keys, tuple(r)))
     run["rejects"] = json.loads(run.pop("rejects_json") or "{}")
-    run["candidates"] = [dict(zip(CAND_COLS, tuple(x))) for x in conn.execute(
-        "SELECT %s FROM spread_candidates WHERE run_id=? ORDER BY rank" % ", ".join(CAND_COLS), (run["id"],))]
+    have = {x[1] for x in conn.execute("PRAGMA table_info(spread_candidates)")}     # s174: an unmigrated table
+    cols = CAND_COLS + tuple(k for k in COND_COLS if k in have)
+    run["candidates"] = [dict(zip(cols, tuple(x))) for x in conn.execute(
+        "SELECT %s FROM spread_candidates WHERE run_id=? ORDER BY rank" % ", ".join(cols), (run["id"],))]
     run["index"] = [dict(zip(INDEX_COLS, tuple(x))) for x in conn.execute(
         "SELECT %s FROM spread_index WHERE run_id=? ORDER BY ticker, width_pct" % ", ".join(INDEX_COLS), (run["id"],))]
     return run

@@ -107,11 +107,28 @@ def _show(run, show_all=False, why=False):
     when = run["run_at"]
     mk = {1: "market open", 0: "market closed -- last quotes"}.get(run.get("market_open"), "")
     console.print()
-    console.print("[bold]New puts[/bold]  %s  %s  ·  IV ranks of %s  ·  sleeve free %s" % (
+    v3 = run.get("screen_version") == "v3" or str(run.get("rule_version", "")).startswith("puts-v3")
+    console.print("[bold]New puts[/bold]  %s  %s  ·  IV readings of %s  ·  sleeve free %s" % (
         when, ("(" + mk + ")") if mk else "", run.get("ivr_date"), _usd(run.get("sleeve_free"))))
-    console.print("[dim]%d names offerable (A-C or fund) · %d passed IV rank and earnings · "
-                  "%d had a contract inside every rule[/dim]" % (
-                      run["n_universe"], run["n_checked"], run["n_found"]))
+    if v3:                                       # s174: the redesign's screen
+        from helm import putscreen as PS
+        console.print("[dim]%d names looked at · %d passed size, trading, IV percentile %g+ and earnings · "
+                      "%d had a contract inside every rule · ranked by premium per dollar of crash budget[/dim]" % (
+                          run["n_universe"], run["n_checked"], PS.IVP_MIN, run["n_found"]))
+        cn = run.get("screen_problem")           # Russ 2026-12-04: old company figures -> a reminder, never a fallback
+        if cn and "due a refresh" in cn:
+            console.print("[yellow]%s[/yellow]" % (cn[:1].upper() + cn[1:]))
+        lt = run.get("light")
+        if lt:
+            col = lt.split()[0]
+            cut = {"amber": "new put sizes a quarter smaller", "red": "new put sizes halved"}.get(col, "sizes as the limits allow")
+            style = {"amber": "yellow", "red": "red"}.get(col)
+            line = "Market light: %s -- %s" % (lt, cut)
+            console.print(("[%s]%s[/%s]" % (style, line, style)) if style else line)
+    else:
+        console.print("[dim]%d names offerable (A-C or fund) · %d passed IV rank and earnings · "
+                      "%d had a contract inside every rule[/dim]" % (
+                          run["n_universe"], run["n_checked"], run["n_found"]))
     if run.get("note"):
         console.print("[dim]%s[/dim]" % run["note"])
     cands = run["candidates"] if show_all else run["candidates"][:TOP_N]
@@ -130,21 +147,32 @@ def _show(run, show_all=False, why=False):
 
     def _table(rows):
         t = Table(box=box.SIMPLE_HEAD, pad_edge=False)
-        for h, j in (("#", "right"), ("Name", "left"), ("Held", "left"), ("Grade", "left"), ("Put", "left"),
-                     ("Days", "right"), ("Delta", "right"), ("Premium", "right"), ("A year", "right"),
-                     ("Secures", "right"), ("50% buy-back", "right"), ("IVR", "right"),
-                     ("vs 200d", "right"), ("Earnings", "left"), ("Size", "left")):
+        heads = [("#", "right"), ("Name", "left"), ("Held", "left"), ("Grade", "left"), ("Put", "left"),
+                 ("Days", "right"), ("Delta", "right"), ("Premium", "right"), ("A year", "right"),
+                 ("Secures", "right"), ("50% buy-back", "right"), ("IVR", "right")]
+        if v3:                                   # s174
+            heads += [("IV pct", "right"), ("Crash", "right"), ("Per crash $", "right"), ("Fell that far", "right"),
+                      ("Health", "left")]
+        heads += [("vs 200d", "right"), ("Earnings", "left"), ("Size", "left")]
+        for h, j in heads:
             t.add_column(h, justify=j, no_wrap=True)
         for c in rows:
-            t.add_row(str(c["rank"]) if c.get("rank") is not None else "—", c["ticker"], held.get((c["ticker"], c["expiry"], c["strike"])) or "",
-                      c["grade"] or "",
-                      "%s %g" % (c["expiry"], c["strike"]), str(c["dte"]),
-                      "%.2f" % c["delta"] if c["delta"] is not None else "",
-                      "$%.2f" % c["mid"], "%.0f%%" % (100 * c["ann_return"]),
-                      _usd(c["collateral"]), "$%.2f" % c["rest_price"],
-                      "%.0f" % c["iv_rank"] if c["iv_rank"] is not None else "",
-                      "%+.0f%%" % c["pct_vs_200"] if c.get("pct_vs_200") is not None else "",
-                      earnings_short(c["earnings"]), decision_text(c).replace("would be declined", "declined"))
+            cells = [str(c["rank"]) if c.get("rank") is not None else "—", c["ticker"], held.get((c["ticker"], c["expiry"], c["strike"])) or "",
+                     c["grade"] or "",
+                     "%s %g" % (c["expiry"], c["strike"]), str(c["dte"]),
+                     "%.2f" % c["delta"] if c["delta"] is not None else "",
+                     "$%.2f" % c["mid"], "%.0f%%" % (100 * c["ann_return"]),
+                     _usd(c["collateral"]), "$%.2f" % c["rest_price"],
+                     "%.0f" % c["iv_rank"] if c["iv_rank"] is not None else ""]
+            if v3:
+                cells += ["%.0f" % c["iv_pct"] if c.get("iv_pct") is not None else "",
+                          "%.0f%%" % (100 * c["crash_share"]) if c.get("crash_share") else "",
+                          "%.2f" % c["score"] if c.get("score") is not None else "",
+                          "%.0f%%" % c["history_pct"] if c.get("history_pct") is not None else "",
+                          c.get("health_warn") or ""]
+            cells += ["%+.0f%%" % c["pct_vs_200"] if c.get("pct_vs_200") is not None else "",
+                      earnings_short(c["earnings"]), decision_text(c).replace("would be declined", "declined")]
+            t.add_row(*cells)
         console.print(t)
 
     G = None
@@ -200,9 +228,10 @@ def _show(run, show_all=False, why=False):
         have = sorted((x for x in idx if x.get("strike") is not None), key=lambda x: -x["ann_return"])
         shown = have if show_all else have[:1]
         console.print()
-        console.print("[bold]Index fund[/bold]  [dim](read whatever its IV rank -- the bar is %.0f; not part of the "
+        bar = ("IV percentile", __import__("helm.putscreen", fromlist=["x"]).IVP_MIN) if v3 else ("IV rank", IVR_MIN)
+        console.print("[bold]Index fund[/bold]  [dim](read whatever its %s -- the bar is %.0f; not part of the "
                       "ranking, # only when it also passed every rule%s)[/dim]"
-                      % (IVR_MIN, "" if show_all or len(have) < 2 else "; --all for all %d" % len(have)))
+                      % (bar[0], bar[1], "" if show_all or len(have) < 2 else "; --all for all %d" % len(have)))
         if shown:
             _table(shown)
         else:
@@ -214,8 +243,9 @@ def _show(run, show_all=False, why=False):
     rej = run.get("rejects") or {}
     if rej:
         def bucket(r):
-            for k in ("IB Gateway", "grade", "IV rank", "no entry within", "reliable", "spread", "delta band", "no expiry",
-                      "chain", "IBKR returned", "no contract"):
+            for k in ("IB Gateway", "grade", "IV rank", "IV percentile", "IV reading", "company size", "trades $",
+                      "extreme volatility", "Book's watchlist", "open interest", "no entry within", "reliable", "spread",
+                      "delta band", "no expiry", "chain", "IBKR returned", "no contract"):
                 if k in r:
                     return k
             return "other"
@@ -224,7 +254,11 @@ def _show(run, show_all=False, why=False):
                "no entry within": "earnings within 10 days", "reliable": "no reliable earnings date",
                "spread": "spread too wide", "delta band": "no put in the delta band",
                "no expiry": "no expiry in 30-60 days", "IBKR returned": "no IBKR quotes",
-               "IB Gateway": "not read: IB Gateway unreachable", "chain": "chain not read", "no contract": "no contract in the window", "other": "other"}
+               "IB Gateway": "not read: IB Gateway unreachable", "chain": "chain not read", "no contract": "no contract in the window",
+               "IV percentile": "IV percentile under the bar", "IV reading": "no fresh IV reading",
+               "company size": "company under $10 billion", "trades $": "too little trading",
+               "extreme volatility": "extreme volatility", "Book's watchlist": "not in the Book's watchlist",
+               "open interest": "too little open interest", "other": "other"}
         console.print("[dim]Left off: " + " · ".join("%d %s" % (n, lab[k]) for k, n in cnt.most_common())
                       + ("" if why else "   (--why for each name)") + "[/dim]")
         if why:
@@ -272,6 +306,9 @@ def run():
                 "stopped: IB Gateway unreachable, %d names not read" % len(r["stopped"]))
         if r.get("cond_problem"):                # s173: why the list could not be grouped
             note = ((note + "; ") if note else "") + "price table: " + r["cond_problem"]
+        for k in ("screen_problem", "light_problem"):     # s174
+            if r.get(k):
+                note = ((note + "; ") if note else "") + r[k]
         r["note"] = note
         if "--no-record" not in flags:
             P.record(conn, r, note)

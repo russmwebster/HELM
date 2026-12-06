@@ -28,7 +28,14 @@ import json
 import uuid
 from datetime import date, datetime, timedelta
 
-RULE_VERSION = "puts-v2 (rulebook v0.2; band 0.25-0.30 incl.; earnings fail closed; 30-60 days, Russ 2026-11-03)"
+RULE_VERSION_V2 = "puts-v2 (rulebook v0.2; band 0.25-0.30 incl.; earnings fail closed; 30-60 days, Russ 2026-11-03)"
+RULE_VERSION = "puts-v3 (s174: the selection redesign's first build -- helm/putscreen.py)"
+
+
+def v3():
+    """s174: the redesign is on unless HELM_PUTS_V2=1 (kept to show a list both ways, and to go back)."""
+    import os
+    return os.environ.get("HELM_PUTS_V2") != "1"
 
 PASSING = ("A", "B", "C", "FUND")
 IVR_MIN = 50.0
@@ -83,6 +90,18 @@ CREATE TABLE IF NOT EXISTS put_candidates (
     size_note     TEXT,
     price_condition TEXT,                     -- s173: the Book's sorting at the run (helm/pricecond)
     pct_vs_200    REAL,                       -- s173: the close against its 200-day average, %
+    iv_pct        REAL,                       -- s174 (helm/putscreen): the rest are the redesign's shown measures
+    crash_share   REAL,
+    score         REAL,                       -- yearly return / crash share: the v3 ranking
+    health_warn   TEXT,
+    health_text   TEXT,
+    history_pct   REAL,
+    history_text  TEXT,
+    trend_text    TEXT,
+    iv_minus_rv   REAL,
+    oi            INTEGER,
+    size_before_light INTEGER,
+    shortable_shares INTEGER,                 -- s174: IB's shares available to borrow; NULL = not read
     PRIMARY KEY (run_id, ticker)
 );
 CREATE TABLE IF NOT EXISTS put_index (            -- s163: the broad index funds, read whatever their IV rank
@@ -213,9 +232,13 @@ def earnings_in_trade(upcoming, expiry):
 def ensure_tables(conn):
     conn.executescript(TABLES_SQL)
     have = {r[1] for r in conn.execute("PRAGMA table_info(put_candidates)")}       # s173: tables made before
-    for col, typ in (("price_condition", "TEXT"), ("pct_vs_200", "REAL")):
+    for col, typ in (("price_condition", "TEXT"), ("pct_vs_200", "REAL")) + V3_TYPES:
         if col not in have:
             conn.execute("ALTER TABLE put_candidates ADD COLUMN %s %s" % (col, typ))
+    have = {r[1] for r in conn.execute("PRAGMA table_info(put_runs)")}               # s174
+    for col in ("screen_version", "light"):
+        if col not in have:
+            conn.execute("ALTER TABLE put_runs ADD COLUMN %s TEXT" % col)
 
 
 def _latest_ivr_date(conn):
@@ -288,7 +311,88 @@ def premium_count(conn):
     return out
 
 
-def screen(conn, today, tickers=None):
+def _iv(conn, t, ivr_date):
+    """(iv_rank, iv_percentile, iv_current) of the morning reading, Nones when absent."""
+    if not ivr_date:
+        return None, None, None
+    import sqlite3
+    try:
+        r = conn.execute("SELECT iv_rank, iv_percentile, iv_current FROM iv_history WHERE ticker=? AND date=?",
+                         (t, ivr_date)).fetchone()
+    except sqlite3.OperationalError:                   # a table with the rank alone (old self-test fixtures)
+        r = conn.execute("SELECT iv_rank FROM iv_history WHERE ticker=? AND date=?", (t, ivr_date)).fetchone()
+        r = (r[0], None, None) if r else None
+    return tuple(r) if r else (None, None, None)
+
+
+def bar_met(conn, t, ivr_date):
+    """1/0/None: the name's options at or above the run's 'rich' bar (v3: IV percentile; v2: IV rank)."""
+    ivr, ivp, _ = _iv(conn, t, ivr_date)
+    if v3():
+        return None if ivp is None else int(ivp >= _PS().IVP_MIN)
+    return None if ivr is None else int(ivr >= IVR_MIN)
+
+
+def below_bar(why):
+    """True when a reject reason is the 'rich' bar alone (the index line reads such funds anyway)."""
+    return bool(why) and why.startswith(("IV rank ", "IV percentile ")) and ", below " in why
+
+
+def _PS():
+    from helm import putscreen
+    return putscreen
+
+
+def screen(conn, today, tickers=None, light=None):
+    """s174: the v3 screen (helm/putscreen) unless HELM_PUTS_V2=1 or the Book's watchlist can't be read,
+    in which case the v2 screen below runs and the reason is returned in `problem`.
+    Returns (checked, rejects, ivr_date, n_universe[, problem]) -- the 5th only from screen_run()."""
+    return screen_run(conn, today, tickers, light)[:4]
+
+
+def screen_run(conn, today, tickers=None, light=None):
+    if not v3():
+        return screen_v2(conn, today, tickers) + (None, "v2")
+    PS = _PS()
+    W = PS.read_watchlist(today=today)
+    if "error" in W:
+        return screen_v2(conn, today, tickers) + (W["error"] + " -- the old screen ran", "v2")
+    from helm import advice as A
+    vix = (light or {}).get("vix")
+    ivr_date = _latest_ivr_date(conn)
+    stale = (ivr_date is None) or ((today - _d(ivr_date)).days > IVR_STALE_DAYS)
+    names, funds = _names(conn)
+    if tickers:
+        want = {t.upper() for t in tickers}
+        names = [t for t in names if t in want] + sorted(want - set(names))
+    checked, rejects = [], {}
+    figs = PS.read_figures()
+    for t in names:
+        g = A._grade(conn, t)
+        ivr, ivp, ivc = _iv(conn, t, ivr_date)
+        if stale:
+            rejects[t] = "IV reading is stale (latest %s)" % ivr_date
+            continue
+        if ivp is None:
+            rejects[t] = "no IV reading on %s" % ivr_date
+            continue
+        wl = W["rows"].get(t)
+        is_fund = t in funds or (wl or {}).get("type") == "fund"
+        why = PS.screen1(is_fund, wl, ivp, ivc, vix, (figs.get(t) or {}).get("dvol"))
+        if why:
+            rejects[t] = why
+            continue
+        ok, line, upcoming = earnings_check(is_fund, _next_report(conn, t, today),
+                                            _last_report(conn, t, today), today)
+        if not ok:
+            rejects[t] = line
+            continue
+        checked.append({"ticker": t, "grade": g, "iv_rank": ivr, "iv_pct": ivp, "iv_cur": ivc, "wl": wl,
+                        "earn_line": line, "upcoming": upcoming})
+    return checked, rejects, ivr_date, len(names), W.get("note"), "v3"
+
+
+def screen_v2(conn, today, tickers=None):
     """(checked, rejects, ivr_date, n_universe). No network.
     checked: [{ticker, grade, iv_rank, earn_line, upcoming}]."""
     from helm import advice as A
@@ -359,7 +463,7 @@ def fetch_contracts(ticker, today=None):
     try:
         rows = oc.fetch_chain_from_ibkr(ticker, "PUT", exps_in, spot, atr, NET_DELTA[0], NET_DELTA[1],
                                         (DELTA_MIN, DELTA_MAX), spread_threshold=NET_SPREAD, strike_range=rng,
-                                        report_errors=True)
+                                        report_errors=True, borrow=v3())
     except oc.ChainReadError as e:                 # s149: say so, never "no quotes"
         return [], spot, str(e)
     return rows, spot, None
@@ -380,7 +484,7 @@ def stop_rest(rejects, names_left, streak):
     return list(streak) + list(names_left)
 
 
-def _row(conn, ch, best, spot, b, db):
+def _row(conn, ch, best, spot, b, db, figs=None, light=None):
     """One name's line from its chosen contract: sector, sizing against the limits, earnings, the 50% price."""
     from helm import sleeve as S
     from helm.bookview import _half_up
@@ -390,6 +494,27 @@ def _row(conn, ch, best, spot, b, db):
     from helm import accountlimits as AL                        # s167: the smaller of HELM's and the account's
     n, binding, note = AL.apply("CSP", best["strike"] * 100.0, (n, binding, note),      # s169c: per name
                                 ticker=t, strike=best["strike"], spot=spot)
+    extra = {}
+    if v3() and "wl" in ch:                                     # s174: the redesign's measures and size cuts
+        PS = _PS()
+        fig = (figs or {}).get(t.upper())
+        oi, oi_read = best.get("oi"), bool(best.get("oi_read"))
+        n2, oi_note = PS.oi_cut(n, oi or 0, oi_read)
+        if n2 != n:
+            n, binding, note = n2, "open_interest", oi_note
+        before = n
+        factor = (light or {}).get("factor", 1.0)
+        n = PS.light_size(n, factor)
+        if n != before:
+            binding, note = "market_light", "market light %s: %d cut to %d" % (light["colour"], before, n)
+        share = PS.crash_share(fig)
+        hw, ht = PS.health(ch.get("wl"))
+        hp, htx = PS.history(fig, spot, best["strike"], best["dte"])
+        extra = {"iv_pct": ch.get("iv_pct"), "crash_share": share, "score": PS.score(ann_return(best), share),
+                 "health_warn": hw, "health_text": ht, "history_pct": hp, "history_text": htx,
+                 "trend_text": PS.trend_text(fig), "iv_minus_rv": PS.iv_vs_rv(ch.get("iv_cur"), fig),
+                 "oi": oi if oi_read else None, "size_before_light": before,
+                 "shortable_shares": best.get("shortable_shares")}
     earn = ch["earn_line"]
     if earnings_in_trade(ch["upcoming"], best["expiration"]):
         earn += " -- inside the trade"
@@ -402,7 +527,7 @@ def _row(conn, ch, best, spot, b, db):
         "iv": best.get("iv"), "iv_rank": ch["iv_rank"], "ann_return": ann_return(best),
         "collateral": best["strike"] * 100.0, "earnings": earn,
         "rest_price": _half_up(best["mid"] * (1 - PROFIT_TAKE)),
-        "size_n": n, "size_binding": binding, "size_note": note,
+        "size_n": n, "size_binding": binding, "size_note": note, **extra,
     }
 
 
@@ -421,7 +546,7 @@ def index_names(conn):
         return []
 
 
-def index_rows(conn, today, rejects, bests, fetch, b, db, ivr_date, tickers=None, stopped=None):
+def index_rows(conn, today, rejects, bests, fetch, b, db, ivr_date, tickers=None, stopped=None, figs=None, light=None):
     """One entry per broad index fund. A fund already on the list is copied (never read twice); one the
     IV-rank bar left off is read now, under the same contract rules (delta, days, spread); any other
     reason it was left off is kept as its note. Reads `rejects` and `bests`, changes neither."""
@@ -435,12 +560,10 @@ def index_rows(conn, today, rejects, bests, fetch, b, db, ivr_date, tickers=None
         if t in on_list:
             out.append(dict(on_list[t], bar_met=1, note=None))
             continue
-        r = conn.execute("SELECT iv_rank FROM iv_history WHERE ticker=? AND date=?",
-                         (t, ivr_date)).fetchone() if ivr_date else None
-        ivr = r[0] if r else None
-        base = {"ticker": t, "iv_rank": ivr, "bar_met": None if ivr is None else int(ivr >= IVR_MIN)}
+        ivr = _iv(conn, t, ivr_date)[0]
+        base = {"ticker": t, "iv_rank": ivr, "bar_met": bar_met(conn, t, ivr_date)}
         why = rejects.get(t) or "not on the run"
-        if not (why.startswith("IV rank ") and ", below " in why):
+        if not below_bar(why):
             out.append(dict(base, note=why))        # stale or missing IV rank, grade, spread, chain not read ...
             continue
         if stopped:
@@ -450,7 +573,7 @@ def index_rows(conn, today, rejects, bests, fetch, b, db, ivr_date, tickers=None
         if err:
             out.append(dict(base, note=err if err.startswith("no expiry") else "chain not read: %s" % err))
             continue
-        best, w = best_contract(rows)
+        best, w = best_contract_oi(rows) if light is not None else best_contract(rows)
         if best is None:
             out.append(dict(base, note=w))
             continue
@@ -470,7 +593,13 @@ def build(conn, today, tickers=None, fetch=fetch_contracts, book=None, db=None):
     """Run the rules. Returns the run dict (not yet recorded)."""
     from helm import sleeve as S
     from helm.bookview import _half_up
-    checked, rejects, ivr_date, n_universe = screen(conn, today, tickers)
+    light, light_problem, figs = None, None, None
+    if v3():
+        light, light_problem = _light(conn)
+        figs = _PS().read_figures()
+    checked, rejects, ivr_date, n_universe, screen_problem, screen_ver = screen_run(conn, today, tickers, light)
+    if screen_ver != "v3":
+        light, figs = None, None
     b = book if book is not None else S.book()
     bests = []
     streak, stopped = [], None
@@ -485,13 +614,18 @@ def build(conn, today, tickers=None, fetch=fetch_contracts, book=None, db=None):
                 break
             continue
         streak = []
-        best, why = best_contract(rows)
+        best, why = best_contract_oi(rows) if screen_ver == "v3" else best_contract(rows)
         if best is None:
             rejects[t] = why
             continue
-        bests.append(_row(conn, ch, best, spot, b, db))
+        if screen_ver == "v3":                  # s174: hard to borrow -> off (IB's shares available)
+            why = _PS().borrow_reason(best.get("shortable_shares"))
+            if why:
+                rejects[t] = why
+                continue
+        bests.append(_row(conn, ch, best, spot, b, db, figs, light))
     ranked, firsts = [], {}
-    for r in rank(bests):                       # one per COMPANY (s140): GOOG/GOOGL share a name
+    for r in (rank_v3(bests) if screen_ver == "v3" else rank(bests)):   # one per COMPANY (s140)
         k = S.name_key(r["ticker"])
         if k in firsts:
             rejects[r["ticker"]] = ("same company as %s, which ranks higher -- one put per company"
@@ -510,7 +644,7 @@ def build(conn, today, tickers=None, fetch=fetch_contracts, book=None, db=None):
     for r in ranked:
         r["price_condition"], r["pct_vs_200"] = cond.get(r["ticker"], ("table not read", None))
     try:                                        # s163: display only -- never costs the list
-        index = index_rows(conn, today, rejects, bests, fetch, b, db, ivr_date, tickers, stopped)
+        index = index_rows(conn, today, rejects, bests, fetch, b, db, ivr_date, tickers, stopped, figs, light)
         rk = {r["ticker"]: r["rank"] for r in ranked}
         for x in index:
             x["rank"] = rk.get(x["ticker"])
@@ -518,11 +652,61 @@ def build(conn, today, tickers=None, fetch=fetch_contracts, book=None, db=None):
         index = [{"ticker": "INDEX", "bar_met": None, "note": "index funds not read: %s" % str(e)[:80]}]
     return {"id": "puts_" + uuid.uuid4().hex[:12],
             "run_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-            "rule_version": RULE_VERSION, "ivr_date": ivr_date,
+            "rule_version": RULE_VERSION if screen_ver == "v3" else RULE_VERSION_V2, "ivr_date": ivr_date,
             "market_open": _market_open(), "n_universe": n_universe,
             "n_checked": len(checked), "n_found": len(ranked),
             "sleeve_free": b["share"] - b["used"], "rejects": rejects,
-            "candidates": ranked, "stopped": stopped, "index": index, "cond_problem": cond_problem}
+            "candidates": ranked, "stopped": stopped, "index": index, "cond_problem": cond_problem,
+            "screen_version": screen_ver, "screen_problem": screen_problem,
+            "light": _light_text(light) if screen_ver == "v3" else None, "light_problem": light_problem}
+
+
+def _light(conn):
+    """(light, problem): the Book's market light now; if unreadable, the last recorded run's colour
+    (a stale light keeps its last colour); none recorded -> normal, with the problem said."""
+    PS = _PS()
+    L = PS.read_light()
+    if "error" not in L:
+        return L, None
+    try:
+        r = conn.execute("SELECT light FROM put_runs WHERE light IS NOT NULL ORDER BY run_at DESC LIMIT 1").fetchone()
+    except Exception:                                  # noqa: BLE001 -- an unmigrated table
+        r = None
+    if r and r[0]:
+        c = r[0].split()[0]
+        if c in PS.LIGHT_FACTOR:
+            return {"colour": c, "factor": PS.LIGHT_FACTOR[c], "ratio": None, "vix": None, "call": None,
+                    "day": None}, L["error"] + " -- the last colour kept"
+    return {"colour": "normal", "factor": 1.0, "ratio": None, "vix": None, "call": None, "day": None}, \
+        L["error"] + " -- no light applied"
+
+
+def _light_text(L):
+    if not L:
+        return None
+    t = L["colour"]
+    if L.get("ratio") is not None:
+        t += " %.3f" % L["ratio"]
+    if L.get("day"):
+        t += " (%s)" % L["day"]
+    return t
+
+
+def best_contract_oi(contracts):
+    """v3: best_contract among contracts with enough open interest (when the reader returned it)."""
+    PS = _PS()
+    keep = [c for c in contracts if PS.oi_reason(c.get("oi"), c.get("oi_read")) is None]
+    best, why = best_contract(keep)
+    if best is None and len(keep) < len(contracts):
+        b2, _ = best_contract(contracts)
+        if b2 is not None:
+            return None, "open interest under %d at every strike that passes" % PS.OI_MIN
+    return best, why
+
+
+def rank_v3(bests):
+    """s174: premium per dollar of crash budget, highest first."""
+    return sorted(bests, key=lambda b: (-(b.get("score") or 0), -b["ann_return"], b["ticker"]))
 
 
 def _market_open():
@@ -538,19 +722,26 @@ CAND_COLS = ("ticker", "rank", "grade", "sector", "expiry", "dte", "strike", "sp
              "collateral", "earnings", "rest_price", "size_n", "size_binding", "size_note")
 INDEX_COLS = ("ticker", "bar_met", "note") + CAND_COLS[1:]      # s163: put_index's columns
 COND_COLS = ("price_condition", "pct_vs_200")                    # s173: put_candidates only
+V3_TYPES = (("iv_pct", "REAL"), ("crash_share", "REAL"), ("score", "REAL"), ("health_warn", "TEXT"),
+            ("health_text", "TEXT"), ("history_pct", "REAL"), ("history_text", "TEXT"), ("trend_text", "TEXT"),
+            ("iv_minus_rv", "REAL"), ("oi", "INTEGER"), ("size_before_light", "INTEGER"),
+            ("shortable_shares", "INTEGER"))
+V3_COLS = tuple(c for c, _ in V3_TYPES)                          # s174: put_candidates only
 
 
 def record(conn, run, note=None):
     ensure_tables(conn)
     conn.execute("INSERT INTO put_runs (id, run_at, rule_version, ivr_date, market_open, n_universe, "
-                 "n_checked, n_found, sleeve_free, rejects_json, note) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                 "n_checked, n_found, sleeve_free, rejects_json, note, screen_version, light) "
+                 "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
                  (run["id"], run["run_at"], run["rule_version"], run["ivr_date"], run["market_open"],
                   run["n_universe"], run["n_checked"], run["n_found"], run["sleeve_free"],
-                  json.dumps(run["rejects"], sort_keys=True), note))
+                  json.dumps(run["rejects"], sort_keys=True), note, run.get("screen_version"), run.get("light")))
+    cols = CAND_COLS + COND_COLS + V3_COLS
     for c in run["candidates"]:
         conn.execute("INSERT INTO put_candidates (run_id, %s) VALUES (?, %s)" % (
-            ", ".join(CAND_COLS + COND_COLS), ", ".join("?" * len(CAND_COLS + COND_COLS))),
-            (run["id"],) + tuple(c.get(k) for k in CAND_COLS + COND_COLS))
+            ", ".join(cols), ", ".join("?" * len(cols))),
+            (run["id"],) + tuple(c.get(k) for k in cols))
     for x in run.get("index") or []:             # s163
         conn.execute("INSERT INTO put_index (run_id, %s) VALUES (?, %s)" % (
             ", ".join(INDEX_COLS), ", ".join("?" * len(INDEX_COLS))),
@@ -563,17 +754,17 @@ def latest(conn):
     has = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='put_runs'").fetchone()
     if not has:
         return None
-    r = conn.execute("SELECT id, run_at, rule_version, ivr_date, market_open, n_universe, n_checked, "
-                     "n_found, sleeve_free, rejects_json, note FROM put_runs "
-                     "ORDER BY run_at DESC, rowid DESC LIMIT 1").fetchone()
+    rh = {x[1] for x in conn.execute("PRAGMA table_info(put_runs)")}                 # s174
+    extra = tuple(k for k in ("screen_version", "light") if k in rh)
+    keys = ("id", "run_at", "rule_version", "ivr_date", "market_open", "n_universe", "n_checked",
+            "n_found", "sleeve_free", "rejects_json", "note") + extra
+    r = conn.execute("SELECT %s FROM put_runs ORDER BY run_at DESC, rowid DESC LIMIT 1" % ", ".join(keys)).fetchone()
     if not r:
         return None
-    keys = ("id", "run_at", "rule_version", "ivr_date", "market_open", "n_universe", "n_checked",
-            "n_found", "sleeve_free", "rejects_json", "note")
     run = dict(zip(keys, tuple(r)))
     run["rejects"] = json.loads(run.pop("rejects_json") or "{}")
     have = {x[1] for x in conn.execute("PRAGMA table_info(put_candidates)")}        # s173: read-only readers
-    cols = CAND_COLS + tuple(k for k in COND_COLS if k in have)                       # of an unmigrated table
+    cols = CAND_COLS + tuple(k for k in COND_COLS + V3_COLS if k in have)             # of an unmigrated table
     run["candidates"] = [dict(zip(cols, tuple(x))) for x in conn.execute(
         "SELECT %s FROM put_candidates WHERE run_id=? ORDER BY rank" % ", ".join(cols), (run["id"],))]
     run["index"] = []                            # s163: runs before the index line have none
@@ -641,6 +832,8 @@ def declined_summary(cands):
 def _selftest():
     import sqlite3, tempfile, os
     os.environ.setdefault("HELM_ACCOUNT_LIMITS", "off")   # s167: this self-test is HELM's own sizing
+    _v2_was = os.environ.get("HELM_PUTS_V2")
+    os.environ["HELM_PUTS_V2"] = "1"                      # s174: these checks are the v2 rules; v3's are _selftest_v3
     fails = []
 
     def ok(cond, msg):
@@ -843,6 +1036,10 @@ def _selftest():
        "a failure reading an index fund never costs the list: %s" % run4["index"])
     ok(_ivr_text(49.5) == "49.5" and _ivr_text(49.4) == "49" and _ivr_text(38.0) == "38",
        "an IV rank that rounds up to the bar keeps its decimal (49.5, not 50)")
+    if _v2_was is None:
+        del os.environ["HELM_PUTS_V2"]
+    else:
+        os.environ["HELM_PUTS_V2"] = _v2_was
     print("\n%d failed" % len(fails) if fails else "\nall passed")
     return not fails
 

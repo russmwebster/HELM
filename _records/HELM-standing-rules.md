@@ -7,7 +7,7 @@ future session builds; most sessions add nothing.*
 
 *First cut 2026-09-20, curated from the lessons list and the decisions scattered
 through `claude/HELM-worklist.md` (frozen). Russ reads it once before it is trusted.
-Last updated 2026-12-03 (s173: HELM books from the Book's trades file; the chain tools unlock when the reading is in · s172: the lessons moved to their own file, `claude/HELM-lessons.md`; the in-force older decisions back from the history file, the diagonal lines archived · s171: the oldest settled decisions moved word for word to the history file so this file can be published · the Book owns how a name is sorted and HELM owns the list; the condition of the price is shown, never a gate; one reader of the morning volatility reading, the Book, on a date Russ sets · s170: a trade is dated the day it happened, not the day Fidelity posted it; the switch to the Book's trades file has a plan and a target date). Earlier entries of this line: `claude/HELM-standing-rules-history.md`, "The last-updated line". **Kept as a mirror on the Mac at
+Last updated 2026-12-06 (s174: a covered call may be struck down to break-even on the whole trade plus a nickel · the balance -- Russ decides what, the session decides how, under "Who does what"; the put and spread list redesign's first build and the plan-or-discretion close labels are installed -- see the handover · s173: HELM books from the Book's trades file, the board's button too, and Today lists what the Book has not assigned; the put list grouped by price condition; a sold put's ordinary rate by calm / middle / wild; the chain tools unlock when the reading is in · s172: the lessons moved to their own file, `claude/HELM-lessons.md`; the in-force older decisions back from the history file, the diagonal lines archived · s171: the oldest settled decisions moved word for word to the history file so this file can be published · the Book owns how a name is sorted and HELM owns the list; the condition of the price is shown, never a gate; one reader of the morning volatility reading, the Book, on a date Russ sets · s170: a trade is dated the day it happened, not the day Fidelity posted it; the switch to the Book's trades file has a plan and a target date). Earlier entries of this line: `claude/HELM-standing-rules-history.md`, "The last-updated line". **Kept as a mirror on the Mac at
 `~/Projects/helm/_records/HELM-standing-rules.md` — edit that copy, publish with
 `project_write local_path`.***
 
@@ -60,6 +60,13 @@ Any of them comes back unchanged if it is needed again.*
 - **Sessions explain any change first — what, which files, why — and wait for Russ's
   go-ahead before editing anything, records included. A question is not an
   instruction.** *(Russ, 2026-10-12, after s128 edited code on a question.)*
+- **The balance (Russ, 2026-12-04: "let's give this approach a shot"): Russ decides WHAT is built -- which piece of
+  work, and anything that changes a trading rule, a limit or the strategy set. The session decides HOW, inside work Russ
+  has agreed: thresholds the spec leaves open, edge cases, wording, layout. "Explain first" means a few lines before the
+  work starts, once -- one go-ahead per piece of work, not per detail. The session builds, tests and shows the finished
+  result with a short "choices I made" list Russ can overrule. It stops to ask only when something would change a
+  trading rule or limit, write live data or be hard to undo, or contradict a decision Russ has made.** *(Why: putting
+  every small decision in front of him had become noise.)*
 - **Talk to Russ in plain language — describe rules and work items by what they do,
   not by their W- or HELM-numbers** ("the spread-too-wide rule", not "W189"). Numbers
   stay in code, commits and records. *(Russ, 2026-10-12.)*
@@ -118,12 +125,16 @@ changes is decided separately, and the Book is told before its file changes.*
 - **The two sources never overlap.** A website download is refused once anything is booked from the Book; the Book import
   refuses to start on a day a download already booked. Going back = restore the database from the backup taken before the
   first booking from the Book, then `helm fills --download`.
-- **A trade the Book's journal has not assigned is listed and not booked** (the 11-27 decision; built in the import's output,
-  not yet on Today). **HELM's share of a dividend is worked from the Book's `holdings.csv`** (its date from `stamp.json`).
+- **A trade the Book's journal has not assigned is listed and not booked** (the 11-27 decision; built 12-03 in the import's
+  output and at the top of Today, one rule: `bookfills.waiting`; the board's import button reads the Book's file too). **HELM's share of a dividend is worked from the Book's `holdings.csv`** (its date from `stamp.json`).
 - **The chain tools unlock inside a snapshot window as soon as that slot's scheduled reading has finished ok (Russ,
   2026-12-01; installed 18:25).** One rule, `puts_cmd._in_window`: today's `advice-status.json`, this slot, status ok, source
   "helm snapshot", a finished time; anything else -> the clock windows as before. The reading's times, retries and status
   file (the Book's contract) are untouched. "Never restart the board or engine in a window" is a separate rule, unchanged.
+- **A sold put's ordinary-loss rate is by the name's calm / middle / wild group (Russ, 2026-11-30; "go your lean"
+  2026-12-01; installed 2026-12-03).** `accountlimits.put_ordinary_rate`: the name's `ordinary_group` in the Book's price
+  table and the account's `rates.sold_put_ordinary_by_group`, read fresh; a name with no group, or a group with no rate,
+  keeps the single rate. The size note names the group when that test binds.
 
 ### Decided 2026-11-30 evening (s171) -- the condition of the price, and who sorts a name (Russ, with the Book)
 
@@ -138,7 +149,10 @@ changes is decided separately, and the Book is told before its file changes.*
   on facts, display judgments: the five puts sold into the November decline are a lead, not a finding. The list is grouped so
   its top is never all one condition unseen, each line shows its distance from the 200-day, and a same-bet count sits above
   it (HELM's own count until the Book's column exists). Ranking, rules and sizing are unchanged; every run records the group.
-  **Approved by Russ 17:33, not built at s171.**
+  **Approved by Russ 17:33; built and installed 2026-12-03 (s173), `helm/pricecond.py`** -- also "price table behind" and
+  "not in the Book's table"; the best three that fit in each group; the same-bet line is HELM's own count (watchlist
+  exposure groups, top 12, three or more) until the Book's column; recorded in `put_candidates.price_condition` and
+  `pct_vs_200`. The spread list is not grouped yet.
 - **A stale price table never sorts a list:** a row whose `as_of` is more than one trading day behind the last close -> the
   list ungrouped, with a warning; one name's row behind the rest -> that name alone. Test `as_of`, not the file's time.
 - **The "are options rich" reading is to have one reader, the Book, with the guard at its source** -- a reading far from the
@@ -195,7 +209,7 @@ changes is decided separately, and the Book is told before its file changes.*
   freed or tightened the book.
 - **The ordinary rate is still one figure for every name.** The Book's calm/middle/wild split, from the
   fall-frequency columns rather than the worst month (Russ, 2026-11-30), is decided and not published; nothing for
-  HELM to do until it is.
+  HELM to do until it is. *(Published 11-30, built 2026-12-03 -- the s173 block.)*
 
 ### Built 2026-11-29 (s169) -- exit advice on puts
 
@@ -344,7 +358,11 @@ changes is decided separately, and the Book is told before its file changes.*
   per name. **50% profit-take as a resting order Russ places at entry** (the Book page
   shows the price); 21 DTE; no stop. Tested → a flag showing both roll and assignment.
   **Assignment accepted by default while the name grades A–C.** *(Superseded 2026-11-27 evening, with "no stop": close or roll before assignment, and the two-of-three close line is advice — "Russ's confirmations" at the top of Settled decisions. Not built yet.)*
-- **Covered calls:** strike ≥ the **effective basis** (strike paid − put premium); 0.20–
+- **Covered calls:** strike ≥ the **effective basis** (strike paid − put premium) *(superseded 2026-12-06, Russ: strike ≥ break-even
+  on the whole trade plus a nickel -- the effective basis, less the net premium of the calls already closed on those shares, less
+  this call's premium (its mid; a roll counts the current call's premium less its buy-back and the new call at the bid), + $0.05.
+  Russ's example: net cost 10, a $1 call -> the 9.05 strike is the floor. Built s174, `calltool.share_floor`; "If called" shows the
+  whole trade.)*; 0.20–
   0.35 Δ, **30–60 DTE**; **no earnings inside the trade**; ex-dividend flag; 50% resting order;
   **21 DTE** (was 7).
 - **PMCC:** long 270–730 DTE, 0.75–0.85 Δ, mostly intrinsic; short **30–60 DTE**, 0.20–0.30 Δ;

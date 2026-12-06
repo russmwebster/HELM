@@ -1,0 +1,44 @@
+
+New bull put spreads  2026-11-24 13:55:11  (market open)  ·  IV ranks of 2026-11-24  ·  sleeve free $177,356
+8 names offerable (A-C or fund) · 8 passed IV rank and earnings · 4 had a spread inside every rule · bought put 5% of the price below
+partial run: SPY,QQQ,IWM,DIA,AAPL,MSFT,JNJ,XLP
+Price condition: 1 steady, 1 mixed, 2 fallen   (the Book's sorting; shown, never a gate)
+
+Steady  1 on the list · 1 fit the limits
+                                                                                                                                                                                          
+ #   Name   Held   Grade   Spread             Days   Delta   Credit   Can lose   A year   Market   50% buy-back   Out by   If all assigned   IVR   Earnings   Size                        
+ ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── 
+ 4   XLP           FUND    2027-01-15 88/83     52    0.30    $0.88       $412     150%       8%          $0.44   12-25           $176,000    87   fund       20 contracts fit the limits 
+                                                                                                                                                                                          
+
+Mixed  1 on the list · 1 fit the limits
+                                                                                                                                                                                            
+ #   Name   Held   Grade   Spread               Days   Delta   Credit   Can lose   A year   Market   50% buy-back   Out by   If all assigned   IVR   Earnings   Size                        
+ ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── 
+ 2   SPY           FUND    2026-12-24 690/655     30    0.28    $5.07     $2,993     206%       4%          $2.54   12-03         $1,242,000    69   fund       18 contracts fit the limits 
+                                                                                                                                                                                            
+
+Fallen  2 on the list · 2 fit the limits
+                                                                                                                                                                                            
+ #   Name   Held   Grade   Spread               Days   Delta   Credit   Can lose   A year   Market   50% buy-back   Out by   If all assigned   IVR   Earnings   Size                        
+ ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── 
+ 1   QQQ           FUND    2026-12-24 605/575     30    0.28    $5.21     $2,479     256%       4%          $2.61   12-03         $1,210,000    64   fund       20 contracts fit the limits 
+ 3   IWM           FUND    2026-12-31 256/243     37    0.29    $2.13     $1,087     193%       6%          $1.07   12-10           $512,000    53   fund       20 contracts fit the limits 
+                                                                                                                                                                                            
+
+Index funds  (read whatever their IV rank -- the bar is 50; 2%, 3% and 5% widths for comparison; # only when it is also on the list)
+                                                                                                                                                                                                    
+ #   Name   Held   Grade   Spread               Width   Days   Delta   Credit   Can lose   A year   Market   50% buy-back   Out by   If all assigned   IVR   Earnings   Size                        
+ ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── 
+ —   IWM           FUND    2027-01-15 255/250      2%     52    0.30    $1.04       $396     184%     9.6%          $0.52   12-25           $510,000    53   fund       20 contracts fit the limits 
+ —   IWM           FUND    2026-12-31 256/248      3%     37    0.29    $1.49       $651     226%       8%          $0.75   12-10           $512,000    53   fund       20 contracts fit the limits 
+ 3   IWM           FUND    2026-12-31 256/243      5%     37    0.29    $2.13     $1,087     193%       6%          $1.07   12-10           $512,000    53   fund       20 contracts fit the limits 
+ —   QQQ           FUND    2026-12-24 605/590      2%     30    0.28    $2.97     $1,203     300%       9%          $1.49   12-03         $1,210,000    64   fund       20 contracts fit the limits 
+ —   QQQ           FUND    2026-12-24 605/585      3%     30    0.28    $3.79     $1,621     284%       7%          $1.90   12-03         $1,210,000    64   fund       20 contracts fit the limits 
+ 1   QQQ           FUND    2026-12-24 605/575      5%     30    0.28    $5.21     $2,479     256%       4%          $2.61   12-03         $1,210,000    64   fund       20 contracts fit the limits 
+ —   SPY           FUND    2026-12-24 690/675      2%     30    0.28    $2.66     $1,234     262%       8%          $1.33   12-03         $1,380,000    69   fund       20 contracts fit the limits 
+ —   SPY           FUND    2026-12-24 690/670      3%     30    0.28    $3.38     $1,662     247%       6%          $1.69   12-03         $1,380,000    69   fund       20 contracts fit the limits 
+ 2   SPY           FUND    2026-12-24 690/655      5%     30    0.28    $5.07     $2,993     206%       4%          $2.54   12-03         $1,242,000    69   fund       18 contracts fit the limits 
+                                                                                                                                                                                                    
+Left off: 4 market too wide   (--why for each name)
+

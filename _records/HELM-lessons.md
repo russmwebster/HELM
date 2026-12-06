@@ -184,6 +184,9 @@ at `~/Projects/helm/_records/HELM-lessons.md` — edit that copy, publish with `
 
 ## While operating
 
+- **A figure from the Book in this project's records is that day's figure, not today's.** s174 opened by repeating the
+  handover's "20% ceiling" to Russ; the Book's file said 40%, and that change was the whole reason the room had jumped. Read
+  any account figure from `for-desks/` before saying it. *(s174.)*
 - **A thin proposal list is usually the calendar or the clock, not the reader** *(s149, 2026-11-03)*. Monthly expiries
   carry the tight spreads; weeklies in the delta bands often run 15–40%. When no monthly falls in the 30–60 day window
   (30–45 before 11-03), or a tool runs in the first half hour after the open, most names fail "spread 10% of mid or

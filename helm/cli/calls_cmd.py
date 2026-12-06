@@ -9,8 +9,9 @@
     helm calls --force              run inside a snapshot window anyway
     helm calls --selftest           the rules' self-test
 
-Rules on shares: strike at or above the effective basis (strike paid less put
-premium), 0.20-0.35 delta, 30-60 days, spread under 10% of mid, no earnings
+Rules on shares: strike at or above break-even on the whole trade plus 5 cents a share -- the effective
+basis (strike paid less put premium), less the net premium of the calls already closed on these shares,
+less this call's premium (Russ, 2026-12-06) -- 0.20-0.35 delta, 30-60 days, spread under 10% of mid, no earnings
 inside the trade (failing closed). Three choices per holding, ranked by the
 premium's yearly return on the shares' value -- the first is the likeliest to be
 called away.
@@ -82,7 +83,9 @@ def _show(run, why=False):
                 console.print("  %-6s %s" % (tk, rej[tk]))
     if any((c.get("kind") or "shares") == "shares" for c in run["candidates"]) or not pm:
         console.print("[dim]Choice 1 pays most and is the likeliest to be called away; a higher strike keeps the "
-                      "shares more often. 'If called' = (strike - effective basis) x shares + the premium.[/dim]")
+                      "shares more often. 'If called' = the whole trade if the shares go: (strike - effective basis) "
+                      "x shares + this call's premium + the calls already closed on these shares. No call is offered "
+                      "below break-even plus 5 cents a share.[/dim]")
     if pm:
         console.print("[dim]PMCC: 'A year' is on what the long cost. 'If called, at least' = (strike - the "
                       "width-test floor) x 100 x contracts + the premium -- the whole trade's result with the long "

@@ -89,15 +89,45 @@ def _show(run, show_all=False, why=False):
     console.print()
     console.print("[bold]New bull put spreads[/bold]  %s  %s  ·  IV ranks of %s  ·  sleeve free %s" % (
         run["run_at"], ("(" + mk + ")") if mk else "", run.get("ivr_date"), _usd(run.get("sleeve_free"))))
-    console.print("[dim]%d names offerable (A-C or fund) · %d passed IV rank and earnings · "
-                  "%d had a spread inside every rule · bought put %.0f%% of the price below[/dim]" % (
-                      run["n_universe"], run["n_checked"], run["n_found"], 100 * WIDTH_PCT))
+    if str(run.get("screen_version") or "") == "v3":     # s174
+        console.print("[dim]%d names looked at · %d passed size, trading, IV percentile and earnings · "
+                      "%d had a spread inside every rule · bought put %.0f%% of the price below[/dim]" % (
+                          run["n_universe"], run["n_checked"], run["n_found"], 100 * WIDTH_PCT))
+    else:
+        console.print("[dim]%d names offerable (A-C or fund) · %d passed IV rank and earnings · "
+                      "%d had a spread inside every rule · bought put %.0f%% of the price below[/dim]" % (
+                          run["n_universe"], run["n_checked"], run["n_found"], 100 * WIDTH_PCT))
     if run.get("note"):
         console.print("[dim]%s[/dim]" % run["note"])
     held = _held(run)
     cands = run["candidates"] if show_all else run["candidates"][:TOP_N]
+    G = None
+    if not show_all and cands:                   # s174: grouped by the Book's price condition, as the put list
+        try:
+            from helm.pricecond import grouped
+            G = grouped(run["candidates"])
+        except Exception as e:                   # noqa: BLE001
+            console.print("[dim]Price condition not read (%s) -- the list is shown ungrouped[/dim]" % str(e)[:60])
+    if G and G["state"] == "ungrouped":
+        console.print("[yellow]%s.[/yellow]" % G["warning"].capitalize())
     if not cands:
         console.print("\n  No spread passes every rule today.")
+    elif G and G["state"] == "grouped":
+        console.print("Price condition: %s%s   [dim](the Book's sorting; shown, never a gate)[/dim]" % (
+            ", ".join("%d %s" % (n, g) for g, n in G["counts"]),
+            ("  ·  Same bet: " + G["same_bet"]) if G["same_bet"] else ""))
+        for g in G["groups"]:
+            console.print()
+            console.print("[bold]%s[/bold]  [dim]%d on the list · %d fit the limits%s[/dim]" % (
+                g["name"][:1].upper() + g["name"][1:], g["n"], g["n_fit"],
+                (" · the best %d that fit" % len(g["rows"])) if g["n_fit"] > len(g["rows"]) else ""))
+            if g["rows"]:
+                _table(g["rows"], held)
+            else:
+                console.print("  none fit the limits")
+        summ = declined_summary(run["candidates"])
+        if summ:
+            console.print("[dim]%s   (--all for the whole list, ranked)[/dim]" % summ)
     else:
         _table(cands, held)
         if not show_all and any(not c.get("size_n") for c in cands):
@@ -127,7 +157,8 @@ def _show(run, show_all=False, why=False):
     rej = run.get("rejects") or {}
     if rej:
         def bucket(r):
-            for k in ("IB Gateway", "grade", "IV rank", "no entry within", "reliable", "market on the spread",
+            for k in ("IB Gateway", "grade", "IV rank", "IV percentile", "IV reading", "company size", "trades $",
+                      "extreme volatility", "Book's watchlist", "no entry within", "reliable", "market on the spread",
                       "delta band", "no expiry", "bought put", "credit", "chain", "IBKR returned", "two-sided"):
                 if k in r:
                     return k
@@ -137,7 +168,10 @@ def _show(run, show_all=False, why=False):
                "market on the spread": "market too wide", "delta band": "no put in the delta band",
                "no expiry": "no expiry in 30-60 days", "bought put": "no bought put listed",
                "credit": "credit too small", "IBKR returned": "no IBKR quotes", "two-sided": "no two-sided market",
-               "IB Gateway": "not read: IB Gateway unreachable", "chain": "chain not read", "other": "other"}
+               "IB Gateway": "not read: IB Gateway unreachable", "chain": "chain not read", "other": "other",
+               "IV percentile": "IV percentile under the bar", "IV reading": "no fresh IV reading",
+               "company size": "company under $10 billion", "trades $": "too little trading",
+               "extreme volatility": "extreme volatility", "Book's watchlist": "not in the Book's watchlist"}
         cnt = Counter(bucket(r) for r in rej.values())
         console.print("[dim]Left off: " + " · ".join("%d %s" % (n, lab[k]) for k, n in cnt.most_common())
                       + ("" if why else "   (--why for each name)") + "[/dim]")
@@ -184,6 +218,9 @@ def run():
         if r.get("stopped"):
             note = ((note + "; ") if note else "") + (
                 "stopped: IB Gateway unreachable, %d names not read" % len(r["stopped"]))
+        for k in ("cond_problem", "screen_problem"):      # s174
+            if r.get(k):
+                note = ((note + "; ") if note else "") + r[k]
         r["note"] = note
         if "--no-record" not in flags:
             SP.record(conn, r, note)

@@ -49,6 +49,7 @@ DTE_MIN, DTE_MAX = P.DTE_MIN, P.DTE_MAX
 SPREAD_MAX_PCT = P.SPREAD_MAX_PCT
 NEXT_REPORT_EARLIEST = 70        # days after the last report before the next can fall
 CHOICES = 3
+CUSHION = 0.05                   # s174 (Russ 2026-12-06): a call on shares may be struck down to break-even + a nickel
 PROFIT_TAKE = 0.50
 
 RUNS_SQL = """
@@ -105,8 +106,17 @@ def earnings_cutoff(is_fund, next_date, last_report, today):
     return None, "no reliable earnings date"
 
 
+def share_floor(base, premium):
+    """s174 (Russ, 2026-12-06): the lowest strike for a call on shares -- break-even on the whole trade plus a
+    nickel. `base` = the effective basis (strike paid less the put's premium) less the net premium of the calls
+    already closed on these shares; `premium` = this call's premium (its mid). Called away at the floor, the
+    shares, the put and every call together come out CUSHION a share ahead."""
+    return base - premium + CUSHION
+
+
 def contract_reason(c, eff_basis, latest_expiry, kind="shares", strike_ok=None):
-    """kind 'shares': strike >= eff_basis. kind 'pmcc': strike_ok(strike) is the width
+    """kind 'shares': strike >= share_floor(eff_basis, the call's mid) -- `eff_basis` is the base: the effective
+    basis less the call income already banked (s174). kind 'pmcc': strike_ok(strike) is the width
     test (eff_basis unused); the earnings limit is passed as date.max (allowed)."""
     d, dte, sp = c.get("delta"), c.get("dte"), c.get("spread_pct")
     lo, hi = (PMCC_DELTA_MIN, PMCC_DELTA_MAX) if kind == "pmcc" else (DELTA_MIN, DELTA_MAX)
@@ -121,8 +131,8 @@ def contract_reason(c, eff_basis, latest_expiry, kind="shares", strike_ok=None):
     if kind == "pmcc":
         if not strike_ok(c["strike"]):
             return "strike not above the width-test floor"
-    elif c["strike"] < eff_basis - 1e-9:
-        return "strike below the effective basis"
+    elif c["strike"] < share_floor(eff_basis, c.get("mid") or 0.0) - 1e-9:
+        return "strike below break-even"
     if latest_expiry is None or P._d(c["expiration"]) > latest_expiry:
         return "earnings inside the trade"
     if sp is None or sp >= SPREAD_MAX_PCT:
@@ -147,7 +157,7 @@ def choose(contracts, eff_basis, latest_expiry, spot, n=CHOICES, kind="shares", 
         return ok[:n], None
     if not contracts:
         return [], "IBKR returned no two-sided call quotes near %.2f-%.2f delta" % (lo, hi)
-    order = ("strike below the effective basis", "strike not above the width-test floor",
+    order = ("strike below break-even", "strike not above the width-test floor",
              "earnings inside the trade", "delta outside %.2f-%.2f" % (lo, hi),
              "spread 10% of mid or wider", P.DTE_REASON, "no two-sided market", "no live IBKR quote")
     why = {id(c): reason(c) for c in contracts}
@@ -160,6 +170,21 @@ def choose(contracts, eff_basis, latest_expiry, spot, n=CHOICES, kind="shares", 
 
 
 # ---------------------------------------------------------------- holdings
+def banked(conn, ticker, since, shares):
+    """s174: the net premium of the covered calls already CLOSED on these shares since they arrived, per share --
+    each call's premium less what it cost to buy back (an expiry or a call-away closes at 0). 0 when none."""
+    if not shares:
+        return 0.0
+    if "open_date" not in {x[1] for x in conn.execute("PRAGMA table_info(legs)")}:
+        return 0.0                               # an old fixture with no open dates: nothing can be placed after the shares
+    r = conn.execute(
+        "SELECT COALESCE(SUM((COALESCE(l.open_price,0) - COALESCE(l.close_price,0)) * l.contracts * "
+        "COALESCE(l.multiplier,100)), 0) FROM legs l JOIN positions p ON p.id=l.position_id WHERE p.book='REAL' "
+        "AND p.strategy='COVERED_CALL' AND p.ticker=? AND l.status='CLOSED' AND l.direction='SHORT' "
+        "AND l.option_type='CALL' AND l.open_date>=?", (ticker, str(since or "")[:10])).fetchone()
+    return round(float(r[0] or 0) / shares, 4)
+
+
 def holdings(conn, account_id=None):
     """[{ticker, shares, free_shares, contracts, cost_basis, effective_basis, hypothetical:0}]."""
     from helm import assignment as A
@@ -177,6 +202,7 @@ def holdings(conn, account_id=None):
         out.append({"ticker": r["ticker"], "shares": int(r["shares"] or 0), "free_shares": free,
                     "contracts": max(free, 0) // 100, "cost_basis": r["cost_basis"],
                     "effective_basis": eff, "hypothetical": 0,
+                    "banked": banked(conn, r["ticker"], r["acquired_at"], int(r["shares"] or 0)),
                     "basis_note": None if r["effective_basis"] is not None else "no effective basis stored -- cost used"})
     return out
 
@@ -239,7 +265,7 @@ def if_assigned(conn, ticker):
     v = A.preview(conn, rows[0]["id"])
     return {"ticker": v["ticker"], "shares": v["new_shares"], "free_shares": v["new_shares"],
             "contracts": v["new_shares"] // 100, "cost_basis": v["cost_basis"],
-            "effective_basis": v["effective_basis"], "hypothetical": 1,
+            "effective_basis": v["effective_basis"], "hypothetical": 1, "banked": 0.0,
             "basis_note": "if the %s %g put is assigned on %s" % (v["ticker"], v["strike"], v["expiry"])}
 
 
@@ -320,7 +346,7 @@ def build(conn, today, tickers=None, assigned=None, fetch=fetch_calls, account_i
         if err:
             rejects[t] = err if err.startswith("no expiry") else "chain not read: %s" % err
             continue
-        picks, why = choose(rows, h["effective_basis"], latest, spot)
+        picks, why = choose(rows, h["effective_basis"] - (h.get("banked") or 0.0), latest, spot)
         if not picks:
             rejects[t] = why
             continue
@@ -336,7 +362,7 @@ def build(conn, today, tickers=None, assigned=None, fetch=fetch_calls, account_i
                 "bid": c["bid"], "ask": c["ask"], "mid": c["mid"], "spread_pct": c["spread_pct"],
                 "delta": c.get("delta"), "gamma": c.get("gamma"), "theta": c.get("theta"),
                 "vega": c.get("vega"), "iv": c.get("iv"), "ann_return": ann_return(c, spot),
-                "if_called": (c["strike"] - h["effective_basis"]) * 100 * n + c["mid"] * 100 * n,
+                "if_called": (c["strike"] - h["effective_basis"] + (h.get("banked") or 0.0) + c["mid"]) * 100 * n,
                 "earnings": eline, "exdiv": ex, "rest_price": _half_up(c["mid"] * (1 - PROFIT_TAKE)),
                 "basis_note": h.get("basis_note"), "kind": "shares",
             })
@@ -464,9 +490,13 @@ def _selftest():
             "mid": 2.05, "strike": 350.0, "expiration": "2026-12-02"}
     L = date(2026, 12, 31)
     ok(contract_reason(base, 326.62, L) is None, "a call inside every rule passes")
-    ok(contract_reason({**base, "strike": 326.0}, 326.62, L) == "strike below the effective basis",
-       "a strike below the effective basis fails")
-    ok(contract_reason({**base, "strike": 326.62}, 326.62, L) is None, "a strike AT the effective basis passes")
+    # s174 (Russ 2026-12-06): the floor is break-even on the whole trade plus a nickel: 326.62 - 2.05 + 0.05 = 324.62
+    ok(contract_reason({**base, "strike": 324.61}, 326.62, L) == "strike below break-even",
+       "s174: a strike a cent under break-even plus a nickel fails")
+    ok(contract_reason({**base, "strike": 324.62}, 326.62, L) is None, "s174: a strike AT break-even plus a nickel passes")
+    ok(contract_reason({**base, "strike": 326.0}, 326.62, L) is None,
+       "s174: a strike under the effective basis but covered by this call's premium passes")
+    ok(abs(share_floor(10.0, 1.0) - 9.05) < 1e-12, "s174: Russ's example -- net 10, a $1 call: the 9.05 strike is the floor")
     ok(contract_reason(base, 326.62, date(2026, 12, 1)) == "earnings inside the trade",
        "an expiry after the earnings cutoff fails")
     ok(contract_reason(base, 326.62, date(2026, 12, 2)) is None, "an expiry ON the cutoff day passes")
@@ -484,7 +514,7 @@ def _selftest():
     b = {**base, "strike": 350.0, "mid": 2.0, "delta": 0.28}
     c = {**base, "strike": 360.0, "mid": 1.2, "delta": 0.21}
     d = {**base, "strike": 370.0, "mid": 0.8, "delta": 0.15}
-    e = {**base, "strike": 320.0, "mid": 9.0, "delta": 0.34}
+    e = {**base, "strike": 310.0, "mid": 9.0, "delta": 0.34}      # s174: floor 326.62 - 9.00 + 0.05 = 317.67
     f = {**base, "strike": 355.0, "mid": 1.6, "delta": 0.25}
     picks, _ = choose([d, c, b, a, e, f], 326.62, L, 345.0)
     ok([x["strike"] for x in picks] == [340.0, 350.0, 355.0],
@@ -494,7 +524,7 @@ def _selftest():
     ok(why == "spread 10% of mid or wider (narrowest in the band 14%)",
        "too-wide holdings name the narrowest spread among calls meeting every other rule: %s" % why)
     _, why = choose([e], 326.62, L, 345.0)
-    ok(why == "no call passes: strike below the effective basis", "a holding with no call says why: %s" % why)
+    ok(why == "no call passes: strike below break-even", "a holding with no call says why: %s" % why)
 
     # end to end
     conn = sqlite3.connect(":memory:")
@@ -522,7 +552,24 @@ def _selftest():
       INSERT INTO positions VALUES ('C','a','COVERED_CALL','AAA','OPEN','REAL',NULL,NULL,NULL,NULL,NULL,1,100);
       INSERT INTO legs VALUES ('CL','C','CALL','SHORT',110,'2026-11-20',1,100,1.0,NULL,NULL,'OPEN',NULL);
     """)
+    conn.execute("ALTER TABLE legs ADD COLUMN open_date TEXT")
+    hs0 = {h["ticker"]: h for h in holdings(conn)}
+    ok(hs0["AAA"]["banked"] == 0.0, "s174: no call closed on the shares -> nothing banked")
+    conn.execute("INSERT INTO positions VALUES ('C2','a','COVERED_CALL','AAA','CLOSED','REAL',NULL,NULL,NULL,NULL,NULL,1,100)")
+    conn.execute("INSERT INTO legs (id, position_id, option_type, direction, strike, expiration, contracts, multiplier, "
+                 "open_price, close_price, status, open_date) VALUES ('CL2','C2','CALL','SHORT',105,'2026-10-16',1,100,"
+                 "1.0,0.4,'CLOSED','2026-09-20')")
+    conn.execute("INSERT INTO positions VALUES ('P9','a','PMCC','AAA','CLOSED','REAL',NULL,NULL,NULL,NULL,NULL,1,100)")
+    conn.execute("INSERT INTO legs (id, position_id, option_type, direction, strike, expiration, contracts, multiplier, "
+                 "open_price, close_price, status, open_date) VALUES ('PL9','P9','CALL','SHORT',105,'2026-10-16',1,100,"
+                 "5.0,0.0,'CLOSED','2026-09-20')")
     hs = {h["ticker"]: h for h in holdings(conn)}
+    ok(abs(hs["AAA"]["banked"] - 0.24) < 1e-9,
+       "s174: a covered call sold 1.00, bought back 0.40, on 250 shares banks 0.24 a share; a PMCC's short is not counted")
+    conn.execute("UPDATE stock_positions SET acquired_at='2026-10-01' WHERE id='S1'")
+    ok(holdings(conn)[0]["banked"] == 0.0 if holdings(conn)[0]["ticker"] == "AAA" else False,
+       "s174: a call closed before the shares arrived is not counted")
+    conn.execute("UPDATE stock_positions SET acquired_at=NULL WHERE id='S1'")
     ok(hs["AAA"]["free_shares"] == 150 and hs["AAA"]["contracts"] == 1,
        "250 shares with one call open leaves one contract to sell")
     ok(hs["AAA"]["effective_basis"] == 100.0 and hs["AAA"]["basis_note"], "no stored effective basis falls back to cost, and says so")
@@ -535,7 +582,7 @@ def _selftest():
     ok([c["strike"] for c in run["candidates"]] == [340.0, 350.0] and run["hypothetical"] == 1,
        "an if-assigned run ranks GOOGL's calls")
     c1 = run["candidates"][0]
-    ok(abs(c1["if_called"] - ((340 - 326.62) * 100 + 2.0 * 100)) < 1e-6, "if called = (strike - effective basis) x shares + premium")
+    ok(abs(c1["if_called"] - ((340 - 326.62) * 100 + 2.0 * 100)) < 1e-6, "if called = (strike - effective basis) x shares + premium (nothing banked yet)")
     ok(c1["exdiv"] and "2026-11-30" in c1["exdiv"], "an ex-dividend date inside the trade is shown")
     run2 = build(conn, T, fetch=lambda t: (chain, 345.0, None, None))
     ok("BBB" in run2["rejects"] and "reliable" in run2["rejects"]["BBB"], "a holding with no earnings date fails closed")

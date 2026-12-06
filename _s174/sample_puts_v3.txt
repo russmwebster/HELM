@@ -1,0 +1,42 @@
+
+New puts  2026-12-04 14:44:00  (market open)  ·  IV readings of 2026-12-04  ·  sleeve free $260,085
+134 names looked at · 61 passed size, trading, IV percentile 40+ and earnings · 22 had a contract inside every rule · ranked by premium per dollar of crash budget
+Market light: amber 0.909 (2026-12-03) -- new put sizes a quarter smaller
+Price condition: 5 steady, 6 mixed, 11 fallen  ·  Same bet: 7 of the top 12 are chips and AI hardware   (the Book's sorting; shown, never a gate)
+
+Steady  5 on the list · 5 fit the limits · the best 3 that fit
+                                                                                                                                                                                                                             
+  #   Name   Held   Grade   Put               Days   Delta   Premium   A year   Secures   50% buy-back   IVR   IV pct   Crash   Per crash $   Fell that far   Health      vs 200d   Earnings      Size                       
+ ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── 
+ 12   BMY           A       2027-01-15 57.5     42    0.27     $1.41      21%    $5,750          $0.71    85       89     25%          0.85             10%   grey zone       +4%   02-04 (62d)   6 contracts fit the limits 
+ 19   XLF           FUND    2027-01-15 55       42    0.30     $0.78      12%    $5,500          $0.39    32       71     25%          0.49              5%                   +4%   fund          6 contracts fit the limits 
+ 20   KO            B       2027-01-15 92.5     42    0.29     $1.18      11%    $9,250          $0.59    62       59     25%          0.44              3%                  +12%   02-09 (67d)   3 contracts fit the limits 
+                                                                                                                                                                                                                             
+
+Mixed  6 on the list · 5 fit the limits · the best 3 that fit
+                                                                                                                                                                                                                                            
+  #   Name   Held   Grade   Put              Days   Delta   Premium   A year   Secures   50% buy-back   IVR   IV pct   Crash   Per crash $   Fell that far   Health   vs 200d   Earnings      Size                                          
+ ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── 
+  5   DELL          B       2027-01-15 290     42    0.27    $17.15      51%   $29,000          $8.58    45       57     45%          1.13             24%                +6%   02-25 (83d)   1 contract fit the limits (HELM 1, account 1) 
+ 10   VLO           C       2027-01-15 330     42    0.29    $10.55      28%   $33,000          $5.28    60       64     30%          0.93             22%               +17%   01-28 (55d)   1 contract fit the limits (HELM 1, account 1) 
+ 15   AMZN          C       2027-01-15 240     42    0.27     $6.17      22%   $24,000          $3.09    36       51     32%          0.69             17%                +5%   02-04 (62d)   1 contract fit the limits                     
+                                                                                                                                                                                                                                            
+
+Fallen  11 on the list · 10 fit the limits · the best 3 that fit
+                                                                                                                                                                                                                                           
+ #   Name   Held   Grade   Put              Days   Delta   Premium   A year   Secures   50% buy-back   IVR   IV pct   Crash   Per crash $   Fell that far   Health   vs 200d   Earnings      Size                                          
+ ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── 
+ 1   ARM           B       2027-01-15 140     42    0.27    $11.50      71%   $14,000          $5.75    61       79     43%          1.64             39%               -24%   02-03 (61d)   1 contract fit the limits                     
+ 2   QCOM          B       2027-01-15 150     42    0.26     $6.50      38%   $15,000          $3.25    38       60     27%          1.41             23%                -2%   02-03 (61d)   1 contract fit the limits                     
+ 3   LRCX          A       2027-01-15 180     42    0.28    $10.62      51%   $18,000          $5.31    49       77     44%          1.17             27%               -25%   01-27 (54d)   1 contract fit the limits (HELM 3, account 1) 
+                                                                                                                                                                                                                                           
+2 declined by the limits: 1 over the account's limits, 1 name over 20%   (--all for the whole list, ranked)
+
+Index fund  (read whatever its IV percentile -- the bar is 40; not part of the ranking, # only when it also passed every rule)
+  no index fund had a contract inside the delta, days and spread rules
+  DIA    chain not read: no contract on record
+  IWM    no put in the 0.25-0.30 delta band
+  QQQ    no put in the 0.25-0.30 delta band
+  SPY    no put in the 0.25-0.30 delta band
+Left off: 60 IV percentile under the bar · 29 chain not read · 9 no put in the delta band · 7 company under $10 billion · 4 extreme volatility · 2 earnings within 10 days · 1 other   (--why for each name)
+

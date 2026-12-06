@@ -1,0 +1,43 @@
+
+Closes 2026-10-24 to 2026-12-04  (plan = the target, the 21-day exit, the loss line, expiry; discretion = early by choice or late by hand)
+                                                                                                                                                                       
+ Day     Name    What closed   Label                Why                                                                     Result   Target                 Could lose 
+ ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── 
+ 10-26   IBM     long call     discretion · early   closed before any plan line was reached                                 $1,360        —                          — 
+ 10-26   IBM     short call    discretion · late    21 days left on 2026-10-09; closed 2026-10-26                          -$2,370    $4.38                          — 
+ 10-29   ABBV    short put     plan · target        bought back at 2.38, at or under half the 4.76 premium                    $238    $2.38    $2,217 / $5,690 crash * 
+ 10-29   HD      short put     plan · target        bought back at 2.55, at or under half the 5.10 premium                    $255    $2.55    $3,459 / $6,326 crash * 
+ 10-29   JPM     short put     plan · target        bought back at 3.75, at or under half the 7.81 premium                    $812    $3.91   $5,501 / $17,247 crash * 
+ 10-30   EQT     long call     discretion · early   closed before any plan line was reached                                  -$775        —                          — 
+ 10-30   EQT     short call    plan · time exit     21 days left on 2026-10-30                                               -$330    $0.77                          — 
+ 10-30   JPM     long call     discretion · early   closed before any plan line was reached                                  -$697        —                          — 
+ 10-30   JPM     short call    plan · time exit     21 days left on 2026-10-30                                               -$512    $2.41                          — 
+ 10-30   WMT     short put     plan · target        bought back at 0.92, at or under half the 1.88 premium                    $192    $0.94    $1,855 / $4,911 crash * 
+ 11-03   AMZN    short put     discretion · late    21 days left on 2026-10-30; closed 2026-11-03                             $322    $3.25   $5,650 / $13,872 crash * 
+ 11-03   VST     short put     discretion · late    21 days left on 2026-10-30; closed 2026-11-03                            -$520    $2.18    $3,228 / $8,798 crash * 
+ 11-05   GOOGL   short put     discretion · late    assigned -- the account's rule is to close or roll before assignment      $838    $4.19    $3,863 / $7,668 crash * 
+ 11-05   NVDA    short call    plan · target        bought back at 1.37, at or under half the 3.40 premium                    $203    $1.70    $6,290 / $6,290 crash * 
+ 11-06   XLE     short put     discretion · early   closed before any plan line was reached                                -$3,264    $0.61   $6,180 / $12,422 crash * 
+ 11-09   CSCO    short put     discretion · late    21 days left on 2026-10-30; closed 2026-11-09                          -$2,691    $1.14    $2,586 / $5,940 crash * 
+ 11-09   CVX     short call    plan · target        bought back at 1.65, at or under half the 3.35 premium                    $170    $1.68    $5,510 / $5,510 crash * 
+ 11-09   DELL    short put     discretion · early   closed before any plan line was reached                                -$6,514   $10.68   $7,456 / $19,058 crash * 
+ 11-10   GE      short put     discretion · early   closed before any plan line was reached                                   $383    $3.84   $5,202 / $10,162 crash * 
+ 11-10   VRT     short put     plan · target        bought back at 4.75, at or under half the 9.51 premium                  $1,428    $4.76   $8,583 / $23,285 crash * 
+ 11-11   SMH     short put     plan · target        bought back at 7.05, at or under half the 14.14 premium                   $709    $7.07    $5,160 / $8,910 crash * 
+ 11-12   VLO     short put     plan · target        bought back at 5.90, at or under half the 11.80 premium                   $590    $5.90    $5,722 / $7,193 crash * 
+ 11-12   XLE     short put     plan · target        bought back at 0.41, at or under half the 0.83 premium                    $336    $0.42    $5,488 / $9,854 crash * 
+ 11-17   NKE     short call    plan · target        bought back at 0.44, at or under half the 0.88 premium                     $44    $0.44    $1,285 / $1,285 crash * 
+ 11-18   CVX     short call    plan · target        bought back at 0.85, at or under half the 2.58 premium                    $173    $1.29    $5,510 / $5,510 crash * 
+ 11-18   FCX     short put     discretion · early   closed before any plan line was reached                                -$2,485    $1.09    $4,985 / $8,557 crash * 
+ 11-19   ABBV    short call    plan · target        bought back at 1.41, at or under half the 3.60 premium                    $219    $1.80    $6,793 / $6,793 crash * 
+ 11-19   NVDA    long call     discretion · late    marked at half its cost or less on 2026-11-16; closed 2026-11-19       -$3,459        —    $6,290 / $6,290 crash * 
+ 11-23   AVGO    short put     plan · time exit     21 days left on 2026-11-20                                             -$2,133    $5.81    $3,805 / $5,906 crash * 
+ 11-23   DELL    short put     plan · time exit     21 days left on 2026-11-20                                             -$1,998    $9.74   $5,982 / $14,664 crash * 
+ 11-24   PFE     short put     discretion · early   closed before any plan line was reached                                  -$280    $0.21   $4,598 / $12,260 crash * 
+ 11-25   GOOGL   long stock    discretion · early   shares sold by choice                                                  -$6,975        —                          — 
+ 11-25   GOOGL   short call    plan · target        bought back at 2.24, at or under half the 4.71 premium                    $247    $2.36                          — 
+ 12-02   ABBV    short call    plan · target        bought back at 2.38, at or under half the 4.77 premium                    $239    $2.39    $6,793 / $6,793 crash * 
+                                                                                                                                                                       
+Plan: 19 closes, $882  ·  Discretion: 15 closes, -$27,127 (early 9, -$19,247 · late 6, -$7,880)
+* could lose worked out later from the account's rates, not set at the open
+

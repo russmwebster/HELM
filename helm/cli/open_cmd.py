@@ -742,7 +742,7 @@ class ChainReadError(Exception):
 
 def fetch_chain_from_ibkr(ticker, opt_type, target_exps, spot, atr,
                            delta_min, delta_max, delta_sweet,
-                           spread_threshold=0.25, pin=None, strike_range=None, report_errors=False):
+                           spread_threshold=0.25, pin=None, strike_range=None, report_errors=False, borrow=False):
     # Fetch live/frozen options chain from IBKR.
     # s147: strike_range=(lo, hi), when given, replaces the spot +/- 3xATR strike
     # window (helm pmcc reads deep in-the-money LEAPS strikes for the long). None
@@ -762,6 +762,19 @@ def fetch_chain_from_ibkr(ticker, opt_type, target_exps, spot, atr,
         from helm.cli.check_cmd import is_market_open
         ib.reqMarketDataType(2)  # HELM-076: frozen; IBKR upgrades to live when a live session exists
         import atexit; atexit.register(lambda: ib.disconnect() if ib.isConnected() else None)
+
+        # s174: borrow=True (the put and spread lists) also asks for the stock's shares available to borrow
+        # (generic tick 236 -> shortableShares); it is read during the option waits below. Off for every other caller.
+        _borrow_t = None
+        if borrow:
+            try:
+                from ib_insync import Stock as _BStock
+                _bs = _BStock(ticker, "SMART", "USD")
+                ib.qualifyContracts(_bs)
+                if getattr(_bs, "conId", 0):
+                    _borrow_t = ib.reqMktData(_bs, "236", False, False)
+            except Exception:
+                _borrow_t = None
 
         for exp, days in target_exps:
             exp_fmt = exp.replace("-", "")
@@ -886,11 +899,15 @@ def fetch_chain_from_ibkr(ticker, opt_type, target_exps, spot, atr,
                 if (delta is None or not (delta_min <= delta <= delta_max)) and not _is_pin:
                     continue
 
-                oi = 0
+                oi, oi_read = 0, False
                 try:
-                    v = getattr(t, "openInterest", None)
-                    if vld(v):
-                        oi = int(float(v))
+                    # s174: ib_insync fills an option's open interest (generic tick 101) into
+                    # putOpenInterest / callOpenInterest, never openInterest -- so this read 0 always.
+                    for _oa in (("putOpenInterest" if opt_type == "PUT" else "callOpenInterest"), "openInterest"):
+                        v = getattr(t, _oa, None)
+                        if vld(v):
+                            oi, oi_read = int(float(v)), True
+                            break
                 except Exception:
                     pass
 
@@ -903,10 +920,21 @@ def fetch_chain_from_ibkr(ticker, opt_type, target_exps, spot, atr,
                     "theta": round(theta, 3) if theta else None,
                     "gamma": round(gamma, 5) if gamma else None,
                     "vega": round(vega, 4) if vega else None,
-                    "iv": iv, "oi": oi, "volume": 0,
+                    "iv": iv, "oi": oi, "oi_read": oi_read, "volume": 0,
                     "source": "ibkr",
                 })
 
+        if borrow:                                   # s174: the same figure on every row of this name
+            _sh = None
+            try:
+                v = getattr(_borrow_t, "shortableShares", None) if _borrow_t is not None else None
+                f = float(v)
+                if not math.isnan(f) and f >= 0:
+                    _sh = int(f)
+            except Exception:
+                _sh = None
+            for _r in results:
+                _r["shortable_shares"] = _sh
         # s149: a connection that dropped mid-read returns empty tickers, not an error
         if report_errors and not ib.isConnected():
             raise ChainReadError("IB Gateway connection lost while reading")

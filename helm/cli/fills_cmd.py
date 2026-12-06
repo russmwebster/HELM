@@ -281,6 +281,17 @@ def _show_and_write(p, FI, DB_PATH, apply_, yes, history, ira, cutoff):
                       "is the database as it was before this run.\n" % e)
         return 1
     console.print("\n[green]Written:[/green] %d" % len(done))
+    try:                                         # s174: label the new closes plan or discretion (the Friday list)
+        from helm import closelabels as CL
+        lc = sqlite3.connect(str(DB_PATH))
+        try:
+            nl = CL.label_new(lc)
+        finally:
+            lc.close()
+        if nl:
+            console.print("[dim]Labelled %d close(s) plan or discretion -- cd ~/Projects/helm && helm week[/dim]" % nl)
+    except Exception as e:                       # noqa: BLE001 -- never costs the import
+        console.print("[yellow]Closes not labelled (%s) -- helm week labels them[/yellow]" % str(e)[:80])
     console.print("[dim]Run helm fills again: it should propose nothing.[/dim]\n")
     return 0
 

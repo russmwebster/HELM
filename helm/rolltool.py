@@ -92,8 +92,12 @@ def roll_reason(c, pos, cur_ask, ctx):
     if d is None or abs(d) > NEW_DELTA_MAX + 1e-9:
         return "delta above 0.50"
     if kind == "cc":
-        if c["strike"] < ctx["eff_basis"] - 1e-9:
-            return "strike below the effective basis"
+        # s174 (Russ 2026-12-06): break-even on the whole trade plus a nickel, counting the calls already closed,
+        # this call's premium less its buy-back, and the new call's premium at the bid
+        from helm.calltool import share_floor
+        base = ctx["eff_basis"] - (ctx.get("banked") or 0.0) - ((pos.get("credit") or 0.0) - cur_ask)
+        if c["strike"] < share_floor(base, c["bid"]) - 1e-9:
+            return "strike below break-even (counting the buy-back)"
         if ctx.get("latest_expiry") is None or P._d(c["expiration"]) > ctx["latest_expiry"]:
             return "earnings inside the trade"
     if kind == "pmcc":
@@ -172,10 +176,10 @@ def alternatives(pos, cur, ctx):
             "--" if ask is None else "$%.2f" % ask, _usd(bb))})
         out.append(buy)
     elif pos["kind"] == "cc":
-        eb = ctx["eff_basis"]
-        res = round((k - eb) * 100 * n + credit * 100 * n, 2)
+        eb, bk = ctx["eff_basis"], ctx.get("banked") or 0.0
+        res = round((k - eb + bk) * 100 * n + credit * 100 * n, 2)
         out.append({"key": "let_go", "label": "Let the shares go", "result": res,
-                    "text": "%d shares out at %g: %s with the call's premium (effective basis $%.2f)" % (
+                    "text": "%d shares out at %g: %s on the whole trade, with the calls' premiums (effective basis $%.2f)" % (
                         100 * n, k, _usd(res), eb)})
         buy.update({"label": "Buy the call back", "text": "buy at about %s: %s on the call; the shares stay" % (
             "--" if ask is None else "$%.2f" % ask, _usd(bb))})
@@ -333,6 +337,7 @@ def build_one(conn, pos_row, today, fee, fetch=fetch_roll):
         hs = {h["ticker"]: h for h in C.holdings(conn)}
         h = hs.get(p["ticker"])
         ctx["eff_basis"] = h["effective_basis"] if h else None
+        ctx["banked"] = (h.get("banked") or 0.0) if h else 0.0      # s174: calls already closed on these shares
         if ctx["eff_basis"] is None:
             item["why_none"] = "HELM holds no %s shares to read the effective basis from" % p["ticker"]
             return item
@@ -520,8 +525,16 @@ def _selftest():
     picks, _, _ = choose([q(330, 6.0, 6.2, 0.45), q(335, 4.4, 4.6, 0.38), q(340, 3.9, 4.0, 0.31), q(325, 8.0, 8.2, 0.5)],
                          cc, 4.0, cctx)
     ok([c["strike"] for c in picks] == [335, 330], "covered call: highest strike that credits first; 340 debit, 325 below current")
-    ok(roll_reason(q(335, 4.4, 4.6, 0.38), cc, 4.0, dict(cctx, eff_basis=336)) == "strike below the effective basis",
-       "a covered-call roll below the effective basis fails")
+    ok(roll_reason(q(335, 4.4, 4.6, 0.38), cc, 4.0, dict(cctx, eff_basis=340)) == "strike below break-even (counting the buy-back)",
+       "s174: a roll whose strike is under break-even (340 - (3.00 - 4.00) - 4.40 + 0.05 = 336.65) fails")
+    ok(roll_reason(q(335, 4.4, 4.6, 0.38), cc, 4.0, dict(cctx, eff_basis=336)) is None,
+       "s174: the same roll on a 336 basis passes -- break-even 332.65 counting the premiums")
+    ok(roll_reason(q(335, 4.4, 4.6, 0.38), cc, 4.0, dict(cctx, eff_basis=338.3, banked=0.0)) is None
+       and roll_reason(q(335, 4.4, 4.6, 0.38), cc, 4.0, dict(cctx, eff_basis=338.36, banked=0.0)) is not None,
+       "s174: the floor edge -- 335 passes at basis 338.30 (floor 334.95), fails at 338.36 (floor 335.01)")
+    ok(roll_reason(q(335, 4.4, 4.6, 0.38), cc, 4.0, dict(cctx, eff_basis=340, banked=1.0)) is not None
+       and roll_reason(q(335, 4.4, 4.6, 0.38), cc, 4.0, dict(cctx, eff_basis=340, banked=2.0)) is None,
+       "s174: calls already closed lower the floor dollar for dollar (banked 1 -> 335.65 fails; banked 2 -> 334.65 passes)")
     ok(roll_reason(q(335, 4.4, 4.6, 0.38), cc, 4.0, dict(cctx, latest_expiry=date(2026, 12, 1))) == "earnings inside the trade",
        "a covered-call roll over earnings fails")
     # PMCC alternatives and width test
