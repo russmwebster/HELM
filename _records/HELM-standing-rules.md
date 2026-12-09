@@ -7,7 +7,7 @@ future session builds; most sessions add nothing.*
 
 *First cut 2026-09-20, curated from the lessons list and the decisions scattered
 through `claude/HELM-worklist.md` (frozen). Russ reads it once before it is trusted.
-Last updated 2026-12-06 (s174: a covered call may be struck down to break-even on the whole trade plus a nickel · the balance -- Russ decides what, the session decides how, under "Who does what"; the put and spread list redesign's first build and the plan-or-discretion close labels are installed -- see the handover · s173: HELM books from the Book's trades file, the board's button too, and Today lists what the Book has not assigned; the put list grouped by price condition; a sold put's ordinary rate by calm / middle / wild; the chain tools unlock when the reading is in · s172: the lessons moved to their own file, `claude/HELM-lessons.md`; the in-force older decisions back from the history file, the diagonal lines archived · s171: the oldest settled decisions moved word for word to the history file so this file can be published · the Book owns how a name is sorted and HELM owns the list; the condition of the price is shown, never a gate; one reader of the morning volatility reading, the Book, on a date Russ sets · s170: a trade is dated the day it happened, not the day Fidelity posted it; the switch to the Book's trades file has a plan and a target date). Earlier entries of this line: `claude/HELM-standing-rules-history.md`, "The last-updated line". **Kept as a mirror on the Mac at
+Last updated 2026-12-09 (s175: HELM sells calls only on shares it holds itself -- never on Factor Lab's stock or the names held on purpose) · 2026-12-06 (s174: a covered call may be struck down to break-even on the whole trade plus a nickel · the balance -- Russ decides what, the session decides how, under "Who does what"; the put and spread list redesign's first build and the plan-or-discretion close labels are installed -- see the handover · s173: HELM books from the Book's trades file, the board's button too, and Today lists what the Book has not assigned; the put list grouped by price condition; a sold put's ordinary rate by calm / middle / wild; the chain tools unlock when the reading is in · s172: the lessons moved to their own file, `claude/HELM-lessons.md`; the in-force older decisions back from the history file, the diagonal lines archived · s171: the oldest settled decisions moved word for word to the history file so this file can be published · the Book owns how a name is sorted and HELM owns the list; the condition of the price is shown, never a gate; one reader of the morning volatility reading, the Book, on a date Russ sets · s170: a trade is dated the day it happened, not the day Fidelity posted it; the switch to the Book's trades file has a plan and a target date). Earlier entries of this line: `claude/HELM-standing-rules-history.md`, "The last-updated line". **Kept as a mirror on the Mac at
 `~/Projects/helm/_records/HELM-standing-rules.md` — edit that copy, publish with
 `project_write local_path`.***
 
@@ -113,6 +113,15 @@ Reference entry and its "?" in the same change. The board's one closing price is
 changes is decided separately, and the Book is told before its file changes.*
 
 ## Settled decisions
+
+### Decided 2026-12-09 (s175) -- calls only on HELM's own shares
+
+- **HELM writes covered calls only on shares it holds itself -- never on Factor Lab's stock or the names held on purpose
+  (Russ, 2026-12-09: "your desk (HELM) writes calls only on shares it holds itself, never on Factor Lab's stock or the
+  on-purpose names").** Supersedes the 11-27 direction relayed by the Book (HELM scanning short calls on all the book's long
+  positions, the on-purpose names CIFR, FRVO, SPMO, DBMF, GLD included) and s167's "HELM scans short calls on them only at
+  Russ's direction". A PMCC's short call is on HELM's own long call and is unchanged. Code unchanged: `helm calls` already
+  prices only HELM's `stock_positions` and PMCC shorts; nothing reads `for-desks/holdings.csv` for calls.
 
 ### Decided 2026-12-03 (s173) -- HELM books from the Book's trades file; the chain tools unlock when the reading is in
 
@@ -244,7 +253,7 @@ changes is decided separately, and the Book is told before its file changes.*
 
 - **No standing reminder to sell a call (Russ, 2026-11-27 22:26–22:28; built s167).** A PMCC with no short and HELM-held shares with
   100+ uncovered are a hold, not "Needs you"; a call is priced only when Russ asks (the board's "Price covered calls" button or `helm calls`).
-  Stock holdings are to belong to Factor Lab's desk; HELM scans short calls on them only at Russ's direction (his words). Eventually HELM
+  Stock holdings are to belong to Factor Lab's desk; HELM scans short calls on them only at Russ's direction (his words) *(superseded 2026-12-09: HELM sells calls only on its own shares -- the s175 block)*. Eventually HELM
   shows nothing on stock holdings, only options — when Factor Lab takes them over.
 - **The put and spread lists refuse to rank on stale prices (built s167):** on a closed day, after the close, and in the first half hour
   after the open; `--stale-ok` runs anyway. The trading calendar decides; if it can't answer, the run goes ahead.
