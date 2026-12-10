@@ -115,6 +115,10 @@ def run():
             path = args[i + 1]; i += 1
         elif a == "--apply":
             apply_ = True
+        elif a == "--auto":                        # s176: the evening job -- book from the Book's file, no question
+            from helm import autofills as AF
+            st = AF.run("evening")
+            return 0 if st.get("ok") else 1
         elif a == "--yes":
             yes = True
         elif a == "--history":

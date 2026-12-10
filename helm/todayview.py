@@ -530,7 +530,24 @@ def unassigned_view():
         if not os.path.exists(path):
             return {"error": "the Book's trades file isn't there"}
         exp, unassigned = BK.read_trades(path)
-        return {"rows": BK.waiting(unassigned, BOOK_FROM), "built": exp.downloaded}
+        out = {"rows": BK.waiting(unassigned, BOOK_FROM), "built": exp.downloaded}
+        try:                          # s176b: the last automatic import
+            from helm import autofills as AF
+            out["auto"] = AF.last()
+        except Exception:             # noqa: BLE001
+            out["auto"] = None
+        try:                          # s176: HELM's trades in the Book's file that the import has not booked
+            import sqlite3
+            from helm import fillimport as FI
+            from helm.config import DB_PATH
+            c = sqlite3.connect("file:%s?mode=ro" % DB_PATH, uri=True)
+            try:
+                out["unbooked"] = BK.unbooked(exp, FI.known_keys(c), BOOK_FROM)
+            finally:
+                c.close()
+        except Exception as exc:      # noqa: BLE001 -- Today must still render
+            out["unbooked_error"] = "%s: %s" % (type(exc).__name__, exc)
+        return out
     except Exception as exc:          # noqa: BLE001 -- Today must still render
         return {"error": "%s: %s" % (type(exc).__name__, exc)}
 

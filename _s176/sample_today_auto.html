@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HELM — Today</title>
+  <link rel="icon" type="image/png" href="/static/favicon.png">
+  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+  <link rel="stylesheet" href="/static/style.css?v=1796905767">
+</head>
+<body class="">
+  <div class="shell">
+    <aside class="side">
+      <div class="brand">
+        <span class="mark">HELM</span>
+        <span class="tag">local</span>
+      </div>
+      
+      <nav class="nav">
+        
+          <a href="/today" class="active">Today</a>
+        
+          <a href="/book" class="">Details</a>
+        
+          <a href="/watchlist" class="">Watchlist</a>
+        
+      </nav>
+      
+      <div class="foot">
+        
+          <div class="who"><b>Main</b><br><span class="dim">Fidelity</span></div>
+        
+        
+        
+      </div>
+    </aside>
+    <main class="main">
+      
+<style>
+  .td { font-size: 14px; }
+  .td .clock { color: var(--muted); margin: -4px 0 12px; }
+  .td .figs { display:flex; flex-wrap:wrap; gap:8px 28px; padding:10px 0; margin-bottom:6px;
+              border-top:1px solid var(--border); border-bottom:1px solid var(--border); }
+  .td .figs b { color:var(--muted); font-weight:500; margin-right:6px; }
+  .td h3 { font-size:.78rem; letter-spacing:.07em; text-transform:uppercase; color:#a8b3bd; margin:22px 0 6px; font-weight:700; }
+  .td h3 .meta { text-transform:none; letter-spacing:0; font-weight:400; color:var(--muted); font-size:.82rem; margin-left:8px; }
+  .td table { border-collapse:collapse; width:100%; font-size:.93rem; }
+  .td th, .td td { padding:6px 10px; border-bottom:1px solid var(--border); text-align:right; white-space:nowrap; }
+  .td th:first-child, .td td:first-child, .td .t { text-align:left; }
+  .td th { color:#a8b3bd; font-weight:600; font-size:.8rem; }
+  .td td a { color:inherit; } .td td.tk a.pos { font-weight:600; text-decoration:none; }
+  .td .tvlnk { text-decoration:none; opacity:.6; margin-left:4px; }
+  .td .red { color:var(--red); } .td .amber { color:var(--amber); } .td .dim { color:var(--muted); }
+  .td .tw { overflow-x:auto; }
+  .td td.wr { white-space:normal; }   /* s157: long text cells in Decisions wrap; numbers stay on one line */
+  .td .sub td { color:#a8b3bd; font-weight:600; font-size:.8rem; padding-top:12px; }
+  .td .cmd { margin-top:8px; font-size:.85rem; color:var(--muted); }
+  .td code { font: .85rem ui-monospace, SFMono-Regular, Menlo, monospace; color:#b8c2cc; }
+  .td .run { margin:6px 0 8px; }
+  .td .run pre, .td .foot pre { white-space: pre-wrap; font-size: 13px; margin: 10px 0; max-height: 420px; overflow: auto; }
+  .td .run button, .td .foot button { margin-right: 8px; }
+  .td .foot { margin-top:28px; display:flex; flex-wrap:wrap; gap:10px 22px; align-items:center; }
+  .q { font-size:.72rem; color:var(--muted); text-decoration:none; border:1px solid var(--border); border-radius:50%; padding:0 4px; margin-left:3px; vertical-align:1px; }
+</style>
+<h1 class="page-title">Today</h1>
+<div class="td">
+
+
+<div class="clock">Reading: Wed 12-09 15:15
+  </div>
+
+<div class="figs">
+  <span><b>Sleeve</b>$273,804</span>
+  <span><b>In use</b>$13,588</span>
+  <span><b>Room</b><span class="">$260,216</span></span>
+  <span><b>Theta / day</b>−$11</span>
+  <span><b>Typical S&amp;P day <a class="q" href="/reference#typical-day" title="How this is worked out">?</a></b>−$194 / +$195</span>
+  <span><b>Book delta / limit <a class="q" href="/reference#delta-limit" title="How this is worked out">?</a></b>$18,335 / $136,902</span>
+  <a href="/book#risk">risk curve &rarr;</a>
+</div>
+
+
+
+<div class="dim">Trades from the Book · checked 12-10 12:31 · last booked 12-10 12:31: 12-09 CVX270115C230 1 @ 1.32</div>
+
+
+
+
+
+<h3>This week's closes <a class="q" href="/reference#close-labels" title="How this is worked out">?</a> <span class="meta">12-07 to 12-11 · plan 1, $132 · discretion 0, $0</span></h3>
+<div class="tw"><table>
+  <tr><th>Day</th><th class="t">Name</th><th class="t">Closed</th><th class="t">Label</th><th class="t">Why</th><th>Result</th><th>Target</th><th>Could lose</th><th>Crash</th></tr>
+  <tr><td>12-09</td><td class="tk">CVX</td><td class="t">short call</td><td class="t ">plan · target</td><td class="t">bought back at 1.32, at or under half the 2.64 premium</td><td>$132</td><td>$1.32</td><td>$5,510*</td><td>$5,510</td></tr>
+</table></div><div class="dim">* worked out later from the account's rates, not set at the open</div>
+
+
+
+
+<h3>Book rules</h3>
+
+<div class="tw"><table>
+  <tr><th>Rule</th><th class="t">Result</th><th class="t">Reading</th><th class="t">Largest</th></tr>
+  <tr><td>Theta range (0.05–0.12%)</td><td class="t red">under</td><td class="t">-$11 / $137–$329</td><td class="t">—</td></tr>
+  <tr><td class="dim" colspan="4">Other book rules: 8 pass</td></tr>
+</table></div>
+
+
+<h3>Decisions <span class="meta">a rule fired on the position</span></h3>
+<div class="dim">none</div>
+
+<h3>Holding <span class="meta">no rule fired</span></h3>
+
+<div class="tw"><table>
+  <tr><th>Position</th><th>Days</th><th>P&amp;L</th><th>Short kept <a class="q" href="/reference#kept" title="How this is worked out">?</a></th><th>Cushion <a class="q" href="/reference#cushion" title="How this is worked out">?</a></th><th>Earnings</th><th class="t">Next date</th></tr>
+  <tr>
+    <td class="tk"><a class="pos" href="/thesis/ABBV-PMCC-20261111-7CE56D">ABBV PMCC 240 C 09-17-27</a><a class="tvlnk" href="https://www.tradingview.com/chart/?symbol=ABBV" target="_blank" rel="noopener" title="Open ABBV chart in TradingView">&#8599;</a></td>
+    <td>281</td><td>−$143</td><td>—</td>
+    <td>—</td><td>—</td><td class="t">—</td></tr><tr>
+    <td class="tk"><a class="pos" href="/thesis/CVX-PMCC-20261104-875FA1">CVX PMCC 170 C 01-21-28</a><a class="tvlnk" href="https://www.tradingview.com/chart/?symbol=CVX" target="_blank" rel="noopener" title="Open CVX chart in TradingView">&#8599;</a></td>
+    <td>407</td><td>+$65</td><td>—</td>
+    <td>—</td><td>—</td><td class="t">—</td></tr><tr>
+    <td class="tk"><a class="pos" href="/thesis/NKE-PMCC-20261103-32E036">NKE PMCC 27.5 C 01-21-28</a><a class="tvlnk" href="https://www.tradingview.com/chart/?symbol=NKE" target="_blank" rel="noopener" title="Open NKE chart in TradingView">&#8599;</a></td>
+    <td>407</td><td>−$223</td><td>—</td>
+    <td>—</td><td>—</td><td class="t">—</td></tr>
+  
+</table></div>
+
+
+<div class="run">
+  <button class="primary" id="calls-go" type="button">Price covered calls</button> <span class="meta">ABBV, CVX, NKE</span>
+  <div id="calls-out" style="display:none"><pre id="calls-text"></pre></div>
+</div>
+  <script>
+  (function(){
+    var go = document.getElementById('calls-go'), out = document.getElementById('calls-out'),
+        txt = document.getElementById('calls-text');
+    function show(t){ out.style.display=''; txt.textContent = t; }
+    go.onclick = function(){
+      go.disabled = true; go.textContent = 'Running…';
+      show('Reading the live call chains from IBKR…');
+      fetch('/api/calls/run', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'})
+        .then(function(r){ return r.json(); }).then(function(x){
+          go.disabled = false; go.textContent = 'Price covered calls';
+          show(x.output || '(no output)');
+          if (x.ok) { go.textContent = 'Show the result'; go.onclick = function(){ location.reload(); }; }
+        }).catch(function(e){ go.disabled = false; go.textContent = 'Price covered calls';
+                              show('Could not run helm calls: ' + e); });
+    };
+  })();
+  </script>
+
+
+
+
+
+<h3>New puts <span class="meta">list 12-07 15:20 · 134 → 69 → 38 passed · 38 declined by limits</span></h3>
+<div class="run">
+  <button class="primary" id="puts-go" type="button">Run the put list</button>
+  <div id="puts-out" style="display:none"><pre id="puts-text"></pre></div>
+</div>
+  <script>
+  (function(){
+    var go = document.getElementById('puts-go'), out = document.getElementById('puts-out'),
+        txt = document.getElementById('puts-text');
+    function show(t){ out.style.display=''; txt.textContent = t; }
+    go.onclick = function(){
+      go.disabled = true; go.textContent = 'Running…';
+      show('Reading the live put chains from IBKR (about 10–15 seconds a name)…');
+      fetch('/api/puts/run', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'})
+        .then(function(r){ return r.json(); }).then(function(x){
+          go.disabled = false; go.textContent = 'Run the put list';
+          show(x.output || '(no output)');
+          if (x.ok) { go.textContent = 'Show the new list'; go.onclick = function(){ location.reload(); }; }
+        }).catch(function(e){ go.disabled = false; go.textContent = 'Run the put list';
+                              show('Could not run helm puts: ' + e); });
+    };
+  })();
+  </script>
+
+
+
+<div class="amber">Market light <a class="q" href="/reference#market-light" title="How this is worked out">?</a> amber · 0.961 · new put size ×0.75 · 2026-12-04</div>
+
+<div class="dim">Price condition <a class="q" href="/reference#price-condition" title="How this is worked out">?</a> 3 steady, 6 mixed, 27 fallen, 2 too new · Same bet: 11 of the top 12 are chips and AI hardware</div>
+<div class="tw"><table>
+  <tr><th>#</th><th>Name</th><th class="t">Held</th><th class="t">Grade</th><th class="t">Put</th><th>vs 200-day</th><th>Days</th><th>Delta</th><th>Premium (mid)</th><th>%/yr <a class="q" href="/reference#rate" title="How this is worked out">?</a></th><th>Per crash $ <a class="q" href="/reference#per-crash" title="How this is worked out">?</a></th><th>Fell that far <a class="q" href="/reference#fell" title="How this is worked out">?</a></th><th class="t">Health <a class="q" href="/reference#health" title="How this is worked out">?</a></th><th>Collateral</th><th>50% buy-back</th><th>Earnings</th><th>Multiple <a class="q" href="/reference#multiple" title="How this is worked out">?</a></th><th>Book delta after <a class="q" href="/reference#delta-after" title="How this is worked out">?</a></th><th class="t">Limits <a class="q" href="/reference#fits" title="How this is worked out">?</a></th></tr>
+  <tr class="sub"><td colspan="19">Steady · 3 on the list · 0 fit</td></tr><tr><td colspan="19" class="dim">none fit the limits</td></tr><tr class="sub"><td colspan="19">Mixed · 6 on the list · 0 fit</td></tr><tr><td colspan="19" class="dim">none fit the limits</td></tr><tr class="sub"><td colspan="19">Fallen · 27 on the list · 0 fit</td></tr><tr><td colspan="19" class="dim">none fit the limits</td></tr><tr class="sub"><td colspan="19">Too new · 2 on the list · 0 fit</td></tr><tr><td colspan="19" class="dim">none fit the limits</td></tr><tr class="sub"><td colspan="19">Index fund <a class="q" href="/reference#index-fund" title="How this is worked out">?</a></td></tr><tr><td>26</td><td class="tk">QQQ<a class="tvlnk" href="https://www.tradingview.com/chart/?symbol=QQQ" target="_blank" rel="noopener" title="Open QQQ chart in TradingView">&#8599;</a></td><td class="t">—</td><td class="t">FUND</td><td class="t">610 P 01-15</td><td>—</td>
+  <td>39</td><td>0.28</td><td>$12.46</td><td>19%</td><td>—</td><td title="">—</td><td class="t " title="">—</td>
+  <td>$61,000</td><td>$6.23</td><td>—</td><td>1.00 <span class="dim">assumed</span></td><td class="">+$18,077 (×1) → $36,412</td>
+  <td class="t red">name over</td></tr>
+</table></div>
+
+
+
+<h3>New PMCCs <span class="meta">search 12-07 17:38 (market closed) · 36 min · 102 → 99 → 17 passed · 0 declined by limits</span></h3>
+<div class="run">
+  <button class="primary" id="pmcc-go" type="button">Run the PMCC search</button>
+  <div id="pmcc-out" style="display:none"><pre id="pmcc-text"></pre></div>
+</div>
+  <script>
+  (function(){
+    var go = document.getElementById('pmcc-go'), out = document.getElementById('pmcc-out'),
+        txt = document.getElementById('pmcc-text');
+    function show(t){ out.style.display=''; txt.textContent = t; }
+    function poll(){
+      fetch('/api/pmcc/status').then(function(r){ return r.json(); }).then(function(x){
+        if (x.running) { go.disabled = true; go.textContent = 'Running since ' + (x.started || '').slice(11, 16); setTimeout(poll, 30000); return; }
+        go.disabled = false;
+        if (x.finished) { show(x.output || '(no output)'); go.textContent = 'Show the new list'; go.onclick = function(){ location.reload(); }; }
+      }).catch(function(){ setTimeout(poll, 60000); });
+    }
+    
+    if (!go.disabled) go.onclick = function(){
+      go.disabled = true; go.textContent = 'Starting…';
+      fetch('/api/pmcc/start', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'})
+        .then(function(r){ return r.json(); }).then(function(x){
+          if (x.ok) { go.textContent = 'Running since ' + (x.started || '').slice(11, 16); setTimeout(poll, 30000); }
+          else { go.disabled = false; go.textContent = 'Run the PMCC search'; show(x.output || '(no output)'); }
+        }).catch(function(e){ go.disabled = false; go.textContent = 'Run the PMCC search';
+                              show('Could not start helm pmcc: ' + e); });
+    };
+  })();
+  </script>
+
+
+
+<div class="tw"><table>
+  <tr><th>#</th><th>Name</th><th class="t">Held</th><th class="t">Grade</th><th class="t">Long</th><th class="t">Short</th><th>Net debit</th><th>Rent cover <a class="q" href="/reference#rent-cover" title="How this is worked out">?</a></th><th>%/yr <a class="q" href="/reference#pmcc-rate" title="How this is worked out">?</a></th><th>Width room <a class="q" href="/reference#width-room" title="How this is worked out">?</a></th><th class="t">Trend <a class="q" href="/reference#trend" title="How this is worked out">?</a></th><th class="t">Earnings</th><th>Multiple <a class="q" href="/reference#multiple" title="How this is worked out">?</a></th><th>Book delta after <a class="q" href="/reference#delta-after" title="How this is worked out">?</a></th><th class="t">Limits <a class="q" href="/reference#fits" title="How this is worked out">?</a></th></tr>
+  <tr><td>1</td><td class="tk">TLT<a class="tvlnk" href="https://www.tradingview.com/chart/?symbol=TLT" target="_blank" rel="noopener" title="Open TLT chart in TradingView">&#8599;</a></td><td class="t">—</td><td class="t">FUND</td>
+    <td class="t">70 C 01-21-28</td><td class="t">82.5 C 01-08</td><td>$1,100</td>
+    <td>6.9×</td><td>43%</td>
+    <td>$0.85</td><td class="t">—</td><td class="t">—</td><td>1.00 <span class="dim">assumed</span></td><td class="">+$4,733 → $23,068</td>
+    <td class="t ">fits ×1</td></tr><tr><td>2</td><td class="tk">SLV<a class="tvlnk" href="https://www.tradingview.com/chart/?symbol=SLV" target="_blank" rel="noopener" title="Open SLV chart in TradingView">&#8599;</a></td><td class="t">—</td><td class="t">FUND</td>
+    <td class="t">29 C 06-16-28</td><td class="t">45 C 01-08</td><td>$1,467</td>
+    <td>4.6×</td><td>73%</td>
+    <td>$0.10</td><td class="t">downtrend</td><td class="t">—</td><td>1.00 <span class="dim">assumed</span></td><td class="">+$2,269 → $20,605</td>
+    <td class="t ">fits ×1</td></tr><tr><td>3</td><td class="tk">NVDA<a class="tvlnk" href="https://www.tradingview.com/chart/?symbol=NVDA" target="_blank" rel="noopener" title="Open NVDA chart in TradingView">&#8599;</a></td><td class="t">—</td><td class="t">B</td>
+    <td class="t">95 C 01-21-28</td><td class="t">150 C 01-08</td><td>$4,588</td>
+    <td>3.4×</td><td>83%</td>
+    <td>$4.70</td><td class="t">downtrend</td><td class="t">—</td><td>2.21</td><td class="">+$15,965 → $34,300</td>
+    <td class="t ">fits ×1</td></tr><tr><td>4</td><td class="tk">XLE<a class="tvlnk" href="https://www.tradingview.com/chart/?symbol=XLE" target="_blank" rel="noopener" title="Open XLE chart in TradingView">&#8599;</a></td><td class="t">—</td><td class="t">FUND</td>
+    <td class="t">50.5 C 01-21-28</td><td class="t">66 C 01-15</td><td>$1,356</td>
+    <td>3.3×</td><td>47%</td>
+    <td>$0.60</td><td class="t">—</td><td class="t">—</td><td>1.00 <span class="dim">assumed</span></td><td class="">+$3,656 → $21,991</td>
+    <td class="t ">fits ×1</td></tr><tr><td>5</td><td class="tk">GDX<a class="tvlnk" href="https://www.tradingview.com/chart/?symbol=GDX" target="_blank" rel="noopener" title="Open GDX chart in TradingView">&#8599;</a></td><td class="t">—</td><td class="t">FUND</td>
+    <td class="t">61 C 09-17-27</td><td class="t">90 C 01-15</td><td>$2,361</td>
+    <td>3.2×</td><td>69%</td>
+    <td>$2.70</td><td class="t">downtrend</td><td class="t">—</td><td>1.00 <span class="dim">assumed</span></td><td class="">+$4,661 → $22,996</td>
+    <td class="t ">fits ×1</td></tr>
+</table></div>
+
+
+
+
+
+
+
+
+<div class="foot">
+  <button class="primary" id="fills-go" type="button">Update book from Fidelity</button>
+  <a href="/book">Details &rarr;</a>
+  <a href="/reference">Reference</a>
+  <div id="fills-out" style="display:none;flex-basis:100%">
+    <pre id="fills-text"></pre>
+    <button class="primary" id="fills-write" type="button" style="display:none"></button>
+    <button id="fills-cancel" type="button" style="display:none">Not now</button>
+  </div>
+</div>
+<script>
+(function(){
+  var go = document.getElementById('fills-go'), out = document.getElementById('fills-out'),
+      txt = document.getElementById('fills-text'), wr = document.getElementById('fills-write'),
+      cx = document.getElementById('fills-cancel'), seen = null;
+  function show(t){ out.style.display=''; txt.textContent = t; }
+  function post(url, body){ return fetch(url, {method:'POST', headers:{'Content-Type':'application/json'},
+                                               body: JSON.stringify(body||{})}).then(function(r){ return r.json(); }); }
+  go.onclick = function(){
+    go.disabled = true; wr.style.display='none'; cx.style.display='none'; show('Reading the Book’s trades file…');
+    post('/api/fills/preview').then(function(x){
+      go.disabled = false; show(x.output || '(no output)');
+      if (x.ok && x.changes > 0) {
+        seen = {file: x.file, mtime: x.mtime};
+        wr.textContent = 'Write these ' + x.changes + ' change' + (x.changes === 1 ? '' : 's');
+        wr.style.display=''; cx.style.display='';
+      } else if (x.ok && x.changes === 0) {
+        txt.textContent = (x.output || '') + '\n\nNothing new to book.';
+      }
+    }).catch(function(e){ go.disabled = false; show('Could not run helm fills: ' + e); });
+  };
+  cx.onclick = function(){ out.style.display='none'; seen = null; };
+  wr.onclick = function(){
+    if (!seen) return;
+    wr.disabled = true; cx.style.display='none'; show('Writing (backup first)…');
+    post('/api/fills/apply', seen).then(function(x){
+      wr.disabled = false; wr.style.display='none'; seen = null; show(x.output || '(no output)');
+      if (x.ok) setTimeout(function(){ location.reload(); }, 2500);
+    }).catch(function(e){ wr.disabled = false; show('Could not write: ' + e); });
+  };
+})();
+</script>
+
+</div>
+
+    </main>
+  </div>
+  <script src="/static/definitions.js?v=1796905767"></script>
+  
+</body>
+</html>

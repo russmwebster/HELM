@@ -297,6 +297,7 @@ def read_trades(path, desk=DESK, account=ACCOUNT):
                     % (f.ticker, f.event.lower(), "%g" % f.strike if f.strike else "", f.as_of, f.run_date)
                     for f in moved]
     e.downloaded = built_at(os.path.join(os.path.dirname(path), "stamp.json"))
+    e.rows = mine                           # s176: the Book's rows behind fills/keys, same order
     return e, unassigned
 
 
@@ -348,6 +349,28 @@ def read_holdings(folder, account=ACCOUNT):
         if price:
             last[sym] = price
     return {"path": path, "downloaded": when, "shares": shares, "last": last}
+
+
+def unbooked(exp, known, start):
+    """s176 (Russ, 2026-12-10): the trades the Book's journal gives to HELM, dated `start` or later, that the import
+    has not yet seen -- their key is in neither broker_fills nor broker_not_helm (`fillimport.known_keys`). Shown at
+    the top of Today so a trade Russ made is not missing from HELM's book unnoticed; booked only by `helm fills
+    --apply`. A row the import reports and does not book stays here, which is true: it is not in HELM's book.
+    `exp` is read_trades' first value."""
+    rows = getattr(exp, "rows", None)
+    if rows is None or not (len(rows) == len(exp.fills) == len(exp.keys)):
+        raise ValueError("the trades file's rows and fills don't line up")
+    out = []
+    for f, k, row in zip(exp.fills, exp.keys, rows):
+        if f.as_of < start or k in known:
+            continue
+        out.append({"day": f.as_of, "symbol": (row.get("symbol") or "").strip().upper(),
+                    "side": (row.get("side") or "").lower(),
+                    "what": (row.get("open_close") or row.get("event") or "").lower(),
+                    "qty": row.get("quantity"), "price": row.get("price") or "\u2014",
+                    "fill_id": row.get("fill_id")})
+    out.sort(key=lambda r: (r["day"], r["symbol"]))
+    return out
 
 
 MONEY_MARKET = ("SPAXX", "FDRXX", "FZFXX", "SPRXX", "FCASH", "CORE")

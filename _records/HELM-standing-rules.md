@@ -7,7 +7,7 @@ future session builds; most sessions add nothing.*
 
 *First cut 2026-09-20, curated from the lessons list and the decisions scattered
 through `claude/HELM-worklist.md` (frozen). Russ reads it once before it is trusted.
-Last updated 2026-12-09 (s175: HELM sells calls only on shares it holds itself -- never on Factor Lab's stock or the names held on purpose) · 2026-12-06 (s174: a covered call may be struck down to break-even on the whole trade plus a nickel · the balance -- Russ decides what, the session decides how, under "Who does what"; the put and spread list redesign's first build and the plan-or-discretion close labels are installed -- see the handover · s173: HELM books from the Book's trades file, the board's button too, and Today lists what the Book has not assigned; the put list grouped by price condition; a sold put's ordinary rate by calm / middle / wild; the chain tools unlock when the reading is in · s172: the lessons moved to their own file, `claude/HELM-lessons.md`; the in-force older decisions back from the history file, the diagonal lines archived · s171: the oldest settled decisions moved word for word to the history file so this file can be published · the Book owns how a name is sorted and HELM owns the list; the condition of the price is shown, never a gate; one reader of the morning volatility reading, the Book, on a date Russ sets · s170: a trade is dated the day it happened, not the day Fidelity posted it; the switch to the Book's trades file has a plan and a target date). Earlier entries of this line: `claude/HELM-standing-rules-history.md`, "The last-updated line". **Kept as a mirror on the Mac at
+Last updated 2026-12-10 (s176: HELM books its own trades from the Book's file at every reading and at 7 pm) · 2026-12-09 (s175: HELM sells calls only on shares it holds itself -- never on Factor Lab's stock or the names held on purpose) · 2026-12-06 (s174: a covered call may be struck down to break-even on the whole trade plus a nickel · the balance -- Russ decides what, the session decides how, under "Who does what"; the put and spread list redesign's first build and the plan-or-discretion close labels are installed -- see the handover · s173: HELM books from the Book's trades file, the board's button too, and Today lists what the Book has not assigned; the put list grouped by price condition; a sold put's ordinary rate by calm / middle / wild; the chain tools unlock when the reading is in · s172: the lessons moved to their own file, `claude/HELM-lessons.md`; the in-force older decisions back from the history file, the diagonal lines archived · s171: the oldest settled decisions moved word for word to the history file so this file can be published · the Book owns how a name is sorted and HELM owns the list; the condition of the price is shown, never a gate; one reader of the morning volatility reading, the Book, on a date Russ sets · s170: a trade is dated the day it happened, not the day Fidelity posted it; the switch to the Book's trades file has a plan and a target date). Earlier entries of this line: `claude/HELM-standing-rules-history.md`, "The last-updated line". **Kept as a mirror on the Mac at
 `~/Projects/helm/_records/HELM-standing-rules.md` — edit that copy, publish with
 `project_write local_path`.***
 
@@ -113,6 +113,17 @@ Reference entry and its "?" in the same change. The board's one closing price is
 changes is decided separately, and the Book is told before its file changes.*
 
 ## Settled decisions
+
+### Decided 2026-12-10 (s176) -- HELM books its own trades from the Book's file
+
+- **HELM imports its trades from the Book's trades file by itself, with no command from Russ (Russ, 2026-12-10 07:26: "yes, go."):**
+  at the start of every scheduled reading (10:00, 12:30, 3:15), before anything is priced, and at 7 pm on weekdays (`helm fills
+  --auto`, launchd `com.helm.fills.evening`). The same import as `helm fills --apply` -- the Book's register decides whose trade
+  it is, a backup before any write, the same refusals -- without the yes/no question (`helm/autofills.py`). Today shows when it
+  last checked and what it last booked; anything it cannot book stays on "HELM's trades not booked". A failure never stops the
+  reading. The button and `cd ~/Projects/helm && helm fills --apply` stay for a booking wanted sooner. `HELM_AUTOFILLS_OFF=1`
+  switches the readings' import off. Supersedes "booking is Russ's" (s176 morning). Checking HELM's trades = reading the Book's
+  report (Russ, 12-10 07:07), at every session start.
 
 ### Decided 2026-12-09 (s175) -- calls only on HELM's own shares
 

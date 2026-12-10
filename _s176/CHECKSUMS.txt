@@ -1,0 +1,10 @@
+69ceb143d67dff8d  helm/helm/bookfills.py  (tested 69ceb143d67dff8d)
+972784e175b3d658  helm/helm/todayview.py  (tested 972784e175b3d658)
+b53b4bd600d4e5dd  helm-pg/templates/today.html  (tested b53b4bd600d4e5dd)
+# s176b
+d292dffa82eb859a  helm/helm/autofills.py  (tested d292dffa82eb859a)
+1ee109c332496e58  helm/helm/cli/check_cmd.py  (tested 1ee109c332496e58)
+94a2f483f165e225  helm/helm/cli/fills_cmd.py  (tested 94a2f483f165e225)
+a69b48a81ad2cacc  helm/helm/todayview.py  (tested a69b48a81ad2cacc)
+a9d93040fe560b2b  helm-pg/templates/today.html  (tested a9d93040fe560b2b)
+a98b715d4a46f93f  helm/launchd/com.helm.fills.evening.plist  (tested a98b715d4a46f93f)

@@ -3194,6 +3194,7 @@ def run_snapshot():
         return
     SNAPSHOT_INFO.clear()
     _err = None
+    _autofills_before_snapshot()
     try:
         cmd_snapshot(args)
     except BaseException as _e:
@@ -3203,6 +3204,20 @@ def run_snapshot():
         _entryfill_after_snapshot()
         _advice_after_snapshot(_err)
         _today_copy_after_snapshot()
+
+
+def _autofills_before_snapshot():
+    """s176 (Russ, 2026-12-10): book HELM's trades from the Book of Books' file before the reading, so the
+    reading and the advice see the current book (helm.autofills). Never costs the snapshot. A retried slot runs it
+    again, which books nothing twice. HELM_AUTOFILLS_OFF=1 switches it off."""
+    import os as _os
+    if _os.environ.get("HELM_AUTOFILLS_OFF") == "1":
+        return
+    try:
+        from helm import autofills as _af
+        _af.run("%s reading" % datetime.now().strftime("%H:%M"))
+    except Exception as _e:     # noqa: BLE001
+        print("trades from the Book: FAILED: %s: %s" % (type(_e).__name__, _e))
 
 
 def _today_copy_after_snapshot():
