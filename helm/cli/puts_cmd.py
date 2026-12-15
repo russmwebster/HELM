@@ -298,7 +298,8 @@ def run():
         if q and "--stale-ok" not in flags:              # s167
             console.print("[yellow]%s Nothing read or recorded; add --stale-ok to run anyway.[/yellow]" % q)
             return
-        console.print("[dim]Reading the live put chains from IBKR (about 10-15 seconds a name)...[/dim]")
+        console.print("[dim]Reading the live put chains from IBKR (%s)...[/dim]"
+                      % ("in batches, a few minutes" if P.batched() else "about 10-15 seconds a name"))
         r = P.build(conn, date.today(), tickers)
         note = ("partial run: " + ",".join(tickers)) if tickers else None
         if r.get("stopped"):                     # s149: the gateway went away mid-run

@@ -25,6 +25,7 @@ its own two tables (put_runs, put_candidates). Nothing else reads them with SELE
 from __future__ import annotations
 
 import json
+import os
 import uuid
 from datetime import date, datetime, timedelta
 
@@ -438,6 +439,48 @@ def fetch_contracts(ticker, today=None):
     """Live puts straight from IBKR -- no Yahoo quotes (s138). Yahoo gives only
     the spot, the 14-day range and the listed expiries. (contracts, spot, err)."""
     from helm.cli import open_cmd as oc
+    req, spot, err = _prepare(ticker, today)
+    if req is None:
+        return [], spot, err
+    try:
+        rows = oc.fetch_chain_from_ibkr(ticker, "PUT", req["target_exps"], spot, req["atr"], NET_DELTA[0],
+                                        NET_DELTA[1], (DELTA_MIN, DELTA_MAX), spread_threshold=NET_SPREAD,
+                                        strike_range=req["strike_range"], report_errors=True, borrow=req["borrow"])
+    except oc.ChainReadError as e:                 # s149: say so, never "no quotes"
+        return [], spot, str(e)
+    return rows, spot, None
+
+
+def batched():
+    """s177: the put list reads its chains in batches; HELM_PUTS_SERIAL=1 reads one name at a time, as before."""
+    return os.environ.get("HELM_PUTS_SERIAL") != "1"
+
+
+def fetch_many(tickers, today=None):
+    """s177: fetch_contracts for many names -- the same Yahoo look-ups one name at a time, then every
+    chain on one IB Gateway connection in waves (open_cmd.fetch_chains_batched). {ticker: (rows, spot, err)}."""
+    from helm.cli import open_cmd as oc
+    out, reqs, spots = {}, [], {}
+    for t in tickers:
+        if t in out or t in spots:
+            continue
+        req, spot, err = _prepare(t, today)
+        if req is None:
+            out[t] = ([], spot, err)
+        else:
+            reqs.append(req)
+            spots[t] = spot
+    if reqs:
+        got = oc.fetch_chains_batched(reqs)
+        for r in reqs:
+            rows, err = got[r["ticker"]]
+            out[r["ticker"]] = (rows, spots[r["ticker"]], err)
+    return out
+
+
+def _prepare(ticker, today=None):
+    """(request, spot, err): everything fetch_contracts works out before it asks IB Gateway. request is
+    None when the name stops here (err says why)."""
     today = today or date.today()
     try:
         import yfinance as yf
@@ -445,10 +488,10 @@ def fetch_contracts(ticker, today=None):
         spot = float(tk.fast_info.last_price)
         exps = tuple(tk.options)
     except Exception as e:
-        return [], None, "price or expiries not read: %s" % str(e)[:80]
+        return None, None, "price or expiries not read: %s" % str(e)[:80]
     exps_in, why = target_expiries(exps, today)
     if not exps_in:
-        return [], spot, why
+        return None, spot, why
     atr = spot * 0.05
     try:
         h = tk.history(period="30d", interval="1d")
@@ -460,13 +503,9 @@ def fetch_contracts(ticker, today=None):
         pass
     from helm import strikewindow as SW   # s148: strikes from the stock's IV, not 3 x ATR
     rng = SW.delta_range(spot, SW.latest_iv(ticker, today), [d for _, d in exps_in], "PUT", SW.PUT_NET)
-    try:
-        rows = oc.fetch_chain_from_ibkr(ticker, "PUT", exps_in, spot, atr, NET_DELTA[0], NET_DELTA[1],
-                                        (DELTA_MIN, DELTA_MAX), spread_threshold=NET_SPREAD, strike_range=rng,
-                                        report_errors=True, borrow=v3())
-    except oc.ChainReadError as e:                 # s149: say so, never "no quotes"
-        return [], spot, str(e)
-    return rows, spot, None
+    return ({"ticker": ticker, "opt_type": "PUT", "target_exps": exps_in, "spot": spot, "atr": atr,
+             "delta_min": NET_DELTA[0], "delta_max": NET_DELTA[1], "spread_threshold": NET_SPREAD,
+             "strike_range": rng, "borrow": v3()}, spot, None)
 
 
 def gateway_down(err):
@@ -601,6 +640,13 @@ def build(conn, today, tickers=None, fetch=fetch_contracts, book=None, db=None):
     if screen_ver != "v3":
         light, figs = None, None
     b = book if book is not None else S.book()
+    if fetch is fetch_contracts and batched():  # s177: every chain this run reads, read up front in batches
+        want = {t.upper() for t in tickers} if tickers else None
+        names = [c["ticker"] for c in checked]
+        names += [t for t in index_names(conn) if t not in names and (want is None or t in want)
+                  and below_bar(rejects.get(t) or "not on the run")]
+        pre = fetch_many(names, today)
+        fetch = lambda t: pre[t] if t in pre else fetch_contracts(t, today)
     bests = []
     streak, stopped = [], None
     for i, ch in enumerate(checked):

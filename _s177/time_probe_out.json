@@ -1,0 +1,83 @@
+{
+ "run_at": "2026-12-14T12:18:58",
+ "names": [
+  {
+   "ticker": "IWM",
+   "total": 17.73,
+   "outside_ib": 0.88,
+   "steps": {
+    "connect": 0.2,
+    "other ib": 0.0,
+    "qualify": 4.05,
+    "quote requests": 0.0,
+    "strike list": 0.58,
+    "fixed waits": 12.01,
+    "disconnect": 0.0
+   },
+   "calls": {
+    "connect": 1,
+    "other ib": 1,
+    "qualify": 7,
+    "quote requests": 50,
+    "strike list": 3,
+    "fixed waits": 6,
+    "disconnect": 1
+   },
+   "contracts": 27,
+   "spot": 261.6050109863281,
+   "err": null
+  },
+  {
+   "ticker": "AAPL",
+   "total": 15.9,
+   "outside_ib": 0.29,
+   "steps": {
+    "connect": 0.2,
+    "other ib": 0.0,
+    "qualify": 3.1,
+    "quote requests": 0.0,
+    "strike list": 0.29,
+    "fixed waits": 12.0,
+    "disconnect": 0.0
+   },
+   "calls": {
+    "connect": 1,
+    "other ib": 1,
+    "qualify": 7,
+    "quote requests": 16,
+    "strike list": 3,
+    "fixed waits": 6,
+    "disconnect": 1
+   },
+   "contracts": 8,
+   "spot": 333.0899963378906,
+   "err": null
+  },
+  {
+   "ticker": "XOM",
+   "total": 16.03,
+   "outside_ib": 0.36,
+   "steps": {
+    "connect": 0.2,
+    "other ib": 0.0,
+    "qualify": 3.36,
+    "quote requests": 0.0,
+    "strike list": 0.1,
+    "fixed waits": 12.01,
+    "disconnect": 0.0
+   },
+   "calls": {
+    "connect": 1,
+    "other ib": 1,
+    "qualify": 7,
+    "quote requests": 7,
+    "strike list": 3,
+    "fixed waits": 6,
+    "disconnect": 1
+   },
+   "contracts": 4,
+   "spot": 151.39999389648438,
+   "err": null
+  }
+ ]
+}
