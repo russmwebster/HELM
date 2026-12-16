@@ -3203,6 +3203,7 @@ def run_snapshot():
     finally:
         _entryfill_after_snapshot()
         _advice_after_snapshot(_err)
+        _phone_after_snapshot(_err)
         _today_copy_after_snapshot()
 
 
@@ -3218,6 +3219,22 @@ def _autofills_before_snapshot():
         _af.run("%s reading" % datetime.now().strftime("%H:%M"))
     except Exception as _e:     # noqa: BLE001
         print("trades from the Book: FAILED: %s: %s" % (type(_e).__name__, _e))
+
+
+def _phone_after_snapshot(err=None):
+    """s178 (Russ, 2026-12-16): after the advice, text Russ's phone for any position whose advice is to
+    close -- a PMCC past its loss limit, a put with two of its three close lines (helm.phonealert). Once per
+    position a day. Not on a stood-down day, a failed reading or one that read nothing. Never costs the
+    snapshot. HELM_PHONE_ALERT_OFF=1 switches it off."""
+    if err or SNAPSHOT_INFO.get("stood_down"):
+        return
+    if (SNAPSHOT_INFO.get("attempted") or 0) > 0 and SNAPSHOT_INFO.get("journaled") == 0:
+        return
+    try:
+        from helm import phonealert as _pa
+        print(_pa.line(_pa.run()))
+    except Exception as _e:     # noqa: BLE001
+        print("phone alert post-pass FAILED: %s: %s" % (type(_e).__name__, _e))
 
 
 def _today_copy_after_snapshot():

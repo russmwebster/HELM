@@ -1,0 +1,6 @@
+s178 tested 2026-12-16 (verify_s178.py ALL PASS; 3 breaks caught; control last passes)
+34e1074ba8e02d8d2d420fb1d9b8821cfaf98d65b30b7b96fe9152b8c78b7e3d  phonealert.py
+c76b20cfd1c20c7615c878e45f9fbcf47494749d5f840bbc47da517c58afc93a  patch_s178.py
+4d10f936de190ba2b5923e83d155b6db9d42819eb22df445fbc7d66c1557f113  verify_s178.py
+patched helm/cli/check_cmd.py: 068ed790fc7548fe0077122a77442b93b9ae8092266977bd62fb9fff3464a2d8
+live helm/cli/check_cmd.py before: 1ee109c332496e5866778c84d49799bac86fab3962cc33827f2e1491960eb931
