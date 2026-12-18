@@ -3195,6 +3195,7 @@ def run_snapshot():
     SNAPSHOT_INFO.clear()
     _err = None
     _autofills_before_snapshot()
+    _bookiv_before_snapshot()
     try:
         cmd_snapshot(args)
     except BaseException as _e:
@@ -3235,6 +3236,18 @@ def _phone_after_snapshot(err=None):
         print(_pa.line(_pa.run()))
     except Exception as _e:     # noqa: BLE001
         print("phone alert post-pass FAILED: %s: %s" % (type(_e).__name__, _e))
+
+
+def _bookiv_before_snapshot():
+    """s178b (Russ, 2026-12-17/18): copy the Book of Books' morning volatility table into HELM's daily record before
+    the reading, so the reading, the advice and every list see the Book's figures (helm.bookiv). Before its first
+    day it does nothing. Never costs the snapshot."""
+    try:
+        from helm import bookiv as _bi
+        if _bi.active():
+            print(_bi.line(_bi.sync(why="%s reading" % datetime.now().strftime("%H:%M"))))
+    except Exception as _e:     # noqa: BLE001
+        print("volatility from the Book: FAILED: %s: %s" % (type(_e).__name__, _e))
 
 
 def _today_copy_after_snapshot():

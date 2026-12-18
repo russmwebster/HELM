@@ -128,6 +128,9 @@ RETIRED = {
 }
 
 
+BOOKIV_CMDS = {'puts', 'spreads', 'calls', 'pmcc', 'roll', 'open', 'recovery'}   # s178b
+
+
 def main():
     if len(sys.argv) < 2 or sys.argv[1] in ('--help', '-h', 'help'):
         print_help()
@@ -156,6 +159,18 @@ def main():
         # board's and the scheduled jobs' output is byte-for-byte what it was
         sys.stderr.write('\033[2m(%s is a legacy command, due to go on %s -- helm legacy)\033[0m\n'
                          % (cmd, LEGACY_UNTIL))
+
+    if cmd in BOOKIV_CMDS:
+        # s178b: the Book's morning volatility table into HELM's record before any list or pricing run. Quiet on a
+        # pipe (the board reads these commands' output); one dim line at a terminal only when something is off.
+        try:
+            from helm import bookiv as _bi
+            if _bi.active():
+                _s = _bi.sync(why=cmd)
+                if (_s.get('error') or _s.get('missing')) and sys.stderr.isatty():
+                    sys.stderr.write('\033[2m%s\033[0m\n' % _bi.line(_s))
+        except Exception:
+            pass
 
     sys.argv = [f'helm {cmd}'] + sys.argv[2:]
 

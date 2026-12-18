@@ -907,6 +907,14 @@ class Audit:
         value here cannot reach a decision.
         """
         prev = self._prev_session_day()
+        try:                                   # s178b (Russ, 2026-12-17): the row is no longer written
+            from helm import bookiv as _bi
+            if prev and prev >= _bi.book_from():
+                self.add(PASS, "market context", "not recorded from %s -- stopped (Russ, 2026-12-17)"
+                         % _bi.book_from())
+                return
+        except Exception:
+            pass
         if not prev:
             self.add(WARN, "market context",
                      "could not derive the previous session day")
@@ -978,7 +986,7 @@ class Audit:
 
     AGENT_SPEC = [
         ("com.helm.ivr.refresh", "ivr", ["09:35"],
-         "Refreshes IV rank across the watchlist", "agent_runs"),
+         "Refreshes report dates (volatility from the Book's table from 2026-12-21)", "agent_runs"),
         ("com.helm.snapshot.daily", "snapshot", ["10:00", "12:30", "15:15"],
          "Journals a mark for every open position", "agent_runs"),
         ("com.helm.mktsampler", None, [],

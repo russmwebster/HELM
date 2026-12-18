@@ -273,6 +273,22 @@ def cmd_refresh(args: list) -> None:
     except Exception as _ee:   # noqa: BLE001
         print("earnings dates: refresh FAILED: %s: %s" % (type(_ee).__name__, _ee))
 
+    # s178b (Russ, 2026-12-17; the Book agreeing 12-18): from helm.bookiv's first day the scheduled run keeps the
+    # report dates above and stops here -- no broker volatility reading, no market-context row. The ledger row stays,
+    # same agent name: the Book's 9:42 run starts when it sees this row. `helm ivr refresh TICKER ...` or --own still
+    # takes HELM's own reading by hand.
+    try:
+        from helm import bookiv as _bi
+        _book = _bi.active() and not [a for a in args if not a.startswith('--')] and '--own' not in args
+    except Exception:
+        _book = False
+    args = [a for a in args if a != '--own']
+    if _book:
+        _record_ivr_run(_ivr_started, 0, 0, 0,
+                        "report dates only -- volatility from the Book's 9:42 table (s178b)")
+        print("ivr refresh: report dates only -- volatility comes from the Book's 9:42 table")
+        return
+
     # W175: record the tape for the PREVIOUS session day, from official
     # closes.  Deliberately HERE -- ahead of the two early returns below and
     # of W171's retry branch, so it runs on every session day whatever the IV
